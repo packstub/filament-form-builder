@@ -91,7 +91,11 @@ class FileField extends FieldType
 
     public function maxKb(Field $field): int
     {
-        return (int) ($field->option('max_kb') ?: config('packstub-form-builder.uploads.max_kb', 10240));
+        $limit = (int) config('packstub-form-builder.uploads.max_kb', 10240);
+        $own = (int) $field->option('max_kb');
+
+        // A field may lower the app's limit, never raise it.
+        return $own > 0 ? min($own, $limit) : $limit;
     }
 
     /**

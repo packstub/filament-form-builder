@@ -31,6 +31,9 @@ All notable changes to `packstub/filament-form-builder` are documented here.
 - Fixed: a slug such as `contact_us` passed the editor's check and then failed as `contact-us` with a server error, and so did a new form named like an existing one; the editor now checks the slug as saved, and a slug made from the name gets a free suffix
 - Fixed: `FormBuilder::find('123')` took an all-digit slug as an id; a slug now wins
 - Fixed: on the `sync` queue, a failing webhook was retried inside the visitor's request, up to three times its timeout; it is tried once there, and can be retried from the panel
+- Fixed: `formats.date` was ignored; dates now show in it and are stored as `Y-m-d` whatever format they were posted in
+- Fixed: a file field's own size limit could be higher than `uploads.max_kb`; it can only lower it now
+- Fixed: a dropdown, radio or checkbox list without choices (an empty list, a source that is gone) accepted any value; it accepts none now
 - Fixed: an extra rule with an invalid pattern gave a server error on the form's page; the editor now refuses it
 - Fixed: on Filament 5.12, creating a new form gave a server error
 

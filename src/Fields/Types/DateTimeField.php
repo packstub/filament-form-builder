@@ -4,7 +4,6 @@ namespace Packstub\FormBuilder\Fields\Types;
 
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Schemas\Components\Component;
-use Illuminate\Support\Carbon;
 use Packstub\FormBuilder\Fields\Field;
 
 class DateTimeField extends DateField
@@ -24,32 +23,14 @@ class DateTimeField extends DateField
         return 'datetime-local';
     }
 
-    public function normalize(mixed $value, Field $field): mixed
+    protected function storedFormat(): string
     {
-        $value = parent::normalize($value, $field);
-
-        if (! is_string($value)) {
-            return $value;
-        }
-
-        try {
-            return Carbon::parse($value)->format('Y-m-d H:i:s');
-        } catch (\Throwable) {
-            return $value;
-        }
+        return 'Y-m-d H:i:s';
     }
 
-    public function format(mixed $value, Field $field): string
+    protected function displayFormat(): string
     {
-        if (! is_string($value) || $value === '') {
-            return '';
-        }
-
-        try {
-            return Carbon::parse($value)->format((string) config('packstub-form-builder.formats.datetime', 'Y-m-d H:i'));
-        } catch (\Throwable) {
-            return $value;
-        }
+        return (string) config('packstub-form-builder.formats.datetime', 'Y-m-d H:i');
     }
 
     public function formComponent(Field $field): Component
