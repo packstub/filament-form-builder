@@ -23,6 +23,8 @@ All notable changes to `packstub/filament-form-builder` are documented here.
 - Fixed: a consent box or checkbox could start ticked from the page URL (`?terms=1`) or an imported default, which is not valid consent; checkboxes, toggles and consent fields now always start unticked
 - Fixed: deleting a form left its uploaded files on the disk; they now go with the form, and `form-builder:prune` removes the directories of forms deleted some other way
 - Fixed: the rate limit was shared by every form, so wrong passwords on one form blocked a visitor from all of them; it now counts per form, apart for submits and passwords
+- Fixed: a signed link to a private form stopped working after one wrong password
+- Fixed: a revoked or expired share link still showed the success message when its URL carried one; it answers 403 now
 - Fixed: an extra rule with an invalid pattern gave a server error on the form's page; the editor now refuses it
 - Fixed: on Filament 5.12, creating a new form gave a server error
 
