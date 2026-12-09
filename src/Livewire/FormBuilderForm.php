@@ -260,7 +260,7 @@ class FormBuilderForm extends Component implements HasForms
         }
 
         [$max, $minutes] = array_map('intval', array_pad(explode(',', $throttle), 2, '1'));
-        $key = 'packstub-form-builder:livewire:'.$action.':'.request()->ip();
+        $key = 'packstub-form-builder:livewire:'.$action.':'.($this->formId ?? 'array').':'.request()->ip();
 
         if (RateLimiter::tooManyAttempts($key, max(1, $max))) {
             return true;
