@@ -19,7 +19,7 @@ Open **Forms**, create one, and add fields from the block picker on the **Fields
 | Number | int or float | Minimum, maximum, step |
 | Amount | float | Prefix, suffix, decimals, minimum, maximum |
 | Long text | string | Rows, maximum length |
-| Rich text | HTML (safe tags only) | Rows; a rich editor in the Livewire renderer, a text area elsewhere |
+| Rich text | HTML (safe tags only, cleaned by a sanitizer: no scripts, event handlers or styles; links http, https and mailto only) | Rows; a rich editor in the Livewire renderer, a text area elsewhere |
 | Dropdown | one choice | Choices (value → label) |
 | Multi-select | list of choices | Choices |
 | Radio buttons | one choice | Choices, in up to four columns |
