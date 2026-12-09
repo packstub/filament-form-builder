@@ -25,7 +25,7 @@ class Autoresponder extends Mailable
     public function envelope(): Envelope
     {
         $form = $this->submission->form;
-        $subject = MergeTags::render($form->setting('autoresponder_subject'), $this->submission)
+        $subject = MergeTags::render($form->setting('autoresponder_subject'), $this->submission, subject: true)
             ?: __('packstub-form-builder::form-builder.mail.autoresponder_subject');
 
         $replyTo = $form->setting('notify_reply_to');

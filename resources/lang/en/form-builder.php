@@ -214,6 +214,8 @@ return [
         'message_hint' => 'Shown instead of the default one for every rule of this field.',
         'rules' => 'Extra validation rules',
         'rules_hint' => 'Laravel rules, e.g. max:100 or regex:/^[A-Z]/.',
+        'rule_not_allowed' => 'The rule ":rule" can\'t be used here.',
+        'rule_invalid_pattern' => 'The pattern in ":rule" is not a valid regular expression.',
         'choices' => 'Choices',
         'choice_value' => 'Value',
         'choice_label' => 'Label',

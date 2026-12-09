@@ -2,6 +2,44 @@
 
 All notable changes to `packstub/filament-form-builder` are documented here.
 
+## Unreleased
+
+A security release. Please update: every version up to 1.5.0 is affected, most of all in a panel with tenancy, where the people who build forms are your customers.
+
+**Upgrading:** with `tenancy.enabled`, a field's extra validation rules may only check the value itself; rules such as `exists` and `unique` are skipped, in forms saved earlier too. Set `validation.allowed_rules` to `true` to allow every rule again.
+
+**Upgrading:** with `tenancy.enabled`, forms no longer send a confirmation to the visitor; set `notifications.autoresponder` to `true` to keep it. Every form now sends one confirmation per address an hour and 500 a day (`notifications.autoresponder_per_address`, `autoresponder_per_form`).
+
+**Upgrading:** run `php artisan vendor:publish --tag=packstub-form-builder-migrations` and `php artisan migrate` (a receipts table for forms that don't store submissions). Uploads of such forms from before the update have no receipt: if a sink still points at them, set `uploads.orphan_days` to `0` until you have copied them.
+
+- Security: a form editor could add `exists` or `unique` rules, so a visitor could use a public form to check what any table held, across workspaces; with tenancy, extra rules are now limited to rules on the value itself (`validation.allowed_rules`)
+- Security: a visitor's Rich text answer could keep an event handler, a `javascript:` link or a style, which ran when staff opened the submission in the panel; answers are now cleaned by an HTML sanitizer when stored and again when shown, so answers stored earlier are safe too
+- Security: the confirmation to the visitor could be used to send spam or phishing from your mailer to any address; it is now limited per address and per form, keeps links out of the subject, and is off with tenancy
+- Security: a form's brand colour could carry CSS that covered the page; only a hex colour is accepted and printed now
+- Security: an imported form could give a consent field a `javascript:` link, and a text area's rows could add HTML to the script embed; links must now be web or mail addresses and rows a number
+- Security: a visitor's answer could put HTML in the panel notification and live links or formatting in Discord and Teams messages; both now show it as typed
+- Security: the JSON definition of a password-protected form gave out its fields and a token without the password; it now needs the key from the unlock route (`?_fb_key=`)
+- Security: the import action could read a form definition from any path on the default disk; it now takes only the uploaded file
+- Security: a field label starting with `=` became a formula in the Excel export's header row; it stays text now
+- Security: with private networks off, webhooks now also refuse NAT64, site-local, IPv4-compatible and multicast addresses, ports other than 80 and 443 (`webhooks.ports`), and never go through a proxy, which would skip the address check
+- Fixed: when the mailer failed, a form that doesn't store submissions lost the submission before the sinks got it; sinks now run first, and a failing email, notification, webhook or chat message is reported without stopping the rest
+- Fixed: on a form that doesn't store submissions, maximum submissions, one per person and a share link's maximum were never reached; such a form now keeps a receipt (no answers) of each submission, which the limits count
+- Fixed: `form-builder:prune` deleted the uploads of a form that doesn't store submissions although a sink still pointed at them; files a receipt lists are now kept
+- Fixed: a consent box or checkbox could start ticked from the page URL (`?terms=1`) or an imported default, which is not valid consent; checkboxes, toggles and consent fields now always start unticked
+- Security: with a database per tenant and an uploads disk the tenants share, two tenants' forms with the same id shared a directory, so deleting a form or `form-builder:prune` could delete the other tenant's files; each tenant's uploads now go under `tenants/{tenant key}` (`uploads.per_tenant`)
+- Fixed: deleting a form left its uploaded files on the disk; they now go with the form, and `form-builder:prune` removes the directories of forms deleted some other way
+- Fixed: the rate limit was shared by every form, so wrong passwords on one form blocked a visitor from all of them; it now counts per form, apart for submits and passwords
+- Fixed: a signed link to a private form stopped working after one wrong password
+- Fixed: a revoked or expired share link still showed the success message when its URL carried one; it answers 403 now
+- Fixed: a slug such as `contact_us` passed the editor's check and then failed as `contact-us` with a server error, and so did a new form named like an existing one; the editor now checks the slug as saved, and a slug made from the name gets a free suffix
+- Fixed: `FormBuilder::find('123')` took an all-digit slug as an id; a slug now wins
+- Fixed: on the `sync` queue, a failing webhook was retried inside the visitor's request, up to three times its timeout; it is tried once there, and can be retried from the panel
+- Fixed: `formats.date` was ignored; dates now show in it and are stored as `Y-m-d` whatever format they were posted in
+- Fixed: a file field's own size limit could be higher than `uploads.max_kb`; it can only lower it now
+- Fixed: a dropdown, radio or checkbox list without choices (an empty list, a source that is gone) accepted any value; it accepts none now
+- Fixed: an extra rule with an invalid pattern gave a server error on the form's page; the editor now refuses it
+- Fixed: on Filament 5.12, creating a new form gave a server error
+
 ## 1.5.0 — 2026-11-24
 
 A security release. Please update: most of these fixes matter in a panel with tenancy, where the people who build forms are your customers.

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Packstub\FormBuilder\Events\SubmissionReceived;
 use Packstub\FormBuilder\FormBuilder;
 use Packstub\FormBuilder\FormBuilderPlugin;
+use Packstub\FormBuilder\Listeners\Concerns\ReportsFailures;
 
 /**
  * A Filament database notification to the users picked in the form's
@@ -16,7 +17,9 @@ use Packstub\FormBuilder\FormBuilderPlugin;
  */
 class SendPanelNotifications
 {
-    public function handle(SubmissionReceived $event): void
+    use ReportsFailures;
+
+    protected function process(SubmissionReceived $event): void
     {
         if (FormBuilder::faking()) {
             return;
@@ -63,7 +66,8 @@ class SendPanelNotifications
 
         $notification = Notification::make()
             ->title(__('packstub-form-builder::form-builder.notifications.title', ['form' => $event->form->name]))
-            ->body($event->submission->summary())
+            // Visitor text: Filament renders the body as HTML.
+            ->body(e($event->submission->summary()))
             ->icon('heroicon-o-inbox-arrow-down');
 
         if ($url !== null) {

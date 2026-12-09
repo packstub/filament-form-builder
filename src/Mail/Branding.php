@@ -20,9 +20,7 @@ final class Branding
      */
     public static function color(Form $form): ?string
     {
-        $color = $form->brandColor();
-
-        return is_string($color) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', trim($color)) ? trim($color) : null;
+        return $form->brandColor();
     }
 
     public static function logo(Form $form): ?string

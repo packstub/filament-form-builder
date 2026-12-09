@@ -91,7 +91,11 @@ class FileField extends FieldType
 
     public function maxKb(Field $field): int
     {
-        return (int) ($field->option('max_kb') ?: config('packstub-form-builder.uploads.max_kb', 10240));
+        $limit = (int) config('packstub-form-builder.uploads.max_kb', 10240);
+        $own = (int) $field->option('max_kb');
+
+        // A field may lower the app's limit, never raise it.
+        return $own > 0 ? min($own, $limit) : $limit;
     }
 
     /**
@@ -281,7 +285,7 @@ class FileField extends FieldType
 
         $upload = FileUpload::make($field->key)
             ->disk(Uploads::disk())
-            ->directory($form === null ? trim((string) config('packstub-form-builder.uploads.directory', 'form-builder'), '/') : Uploads::directory($form))
+            ->directory($form === null ? Uploads::root() : Uploads::directory($form))
             ->visibility('private')
             ->maxSize($this->maxKb($field))
             ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file): string => (string) Str::ulid().Uploads::SEPARATOR.Str::limit(Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'file', 60, '').'.'.strtolower($file->getClientOriginalExtension() ?: 'bin'))

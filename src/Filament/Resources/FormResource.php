@@ -200,7 +200,15 @@ class FormResource extends Resource
                         ->helperText(__('packstub-form-builder::form-builder.fields.slug_hint'))
                         ->maxLength(255)
                         ->alphaDash()
-                        ->unique(ignoreRecord: true),
+                        // Checked as it will be saved: "contact_us" is stored as "contact-us".
+                        ->rule(fn (?Model $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
+                            $slug = Str::slug((string) $value);
+                            $query = FormBuilder::formModel()::query()->withoutGlobalScopes()->where('slug', $slug);
+
+                            if ($slug !== '' && ($record === null ? $query : $query->whereKeyNot($record->getKey()))->exists()) {
+                                $fail(__('validation.unique', ['attribute' => __('packstub-form-builder::form-builder.fields.slug')]));
+                            }
+                        }),
                     Textarea::make('description')
                         ->label(__('packstub-form-builder::form-builder.fields.description'))
                         ->rows(2)
@@ -384,6 +392,7 @@ class FormResource extends Resource
                         ->nestedRecursiveRules(['email']),
                 ]),
             Section::make(__('packstub-form-builder::form-builder.sections.autoresponder'))
+                ->visible(fn (): bool => FormBuilder::allowsAutoresponder())
                 ->columns(2)
                 ->collapsed(fn (?Model $record): bool => ! (bool) $record?->setting('autoresponder', false))
                 ->schema([
@@ -584,6 +593,8 @@ class FormResource extends Resource
                 ->schema([
                     ColorPicker::make('settings.brand_color')
                         ->label(__('packstub-form-builder::form-builder.fields.brand_color'))
+                        ->hex()
+                        ->regex('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i')
                         ->columnSpanFull(),
                     Textarea::make('settings.custom_css')
                         ->label(__('packstub-form-builder::form-builder.fields.custom_css'))
@@ -611,7 +622,9 @@ class FormResource extends Resource
         $snippet = fn (string $name, string $label, \Closure $state, ?string $hint = null): TextEntry => TextEntry::make($name)
             ->label($label)
             ->helperText($hint)
-            ->state($state)
+            // No record on the create page, where Filament 5.12 still evaluates
+            // the hidden Embed tab's entries.
+            ->state(fn (?Form $record): string => $record === null ? '' : $state($record))
             ->copyable()
             ->copyableState(fn (string $state): string => $state)
             ->copyMessage(__('packstub-form-builder::form-builder.embed.copied'))
@@ -629,11 +642,11 @@ class FormResource extends Resource
                     $snippet('embed_blade', __('packstub-form-builder::form-builder.embed.blade'), fn (Form $record): string => '<x-form-builder::form form="'.$record->slug.'" />', __('packstub-form-builder::form-builder.embed.blade_hint')),
                     $snippet('embed_livewire', __('packstub-form-builder::form-builder.embed.livewire'), fn (Form $record): string => '<livewire:form-builder form="'.$record->slug.'" />', __('packstub-form-builder::form-builder.embed.livewire_hint')),
                     $snippet('embed_page', __('packstub-form-builder::form-builder.embed.page'), fn (Form $record): string => $record->pageUrl() ?? '—')
-                        ->hidden(fn (Form $record): bool => $record->pageUrl() === null),
+                        ->hidden(fn (?Form $record): bool => $record?->pageUrl() === null),
                     $snippet('embed_iframe', __('packstub-form-builder::form-builder.embed.iframe'), fn (Form $record): string => static::iframeSnippet($record), __('packstub-form-builder::form-builder.embed.iframe_hint'))
-                        ->hidden(fn (Form $record): bool => $record->pageUrl() === null),
+                        ->hidden(fn (?Form $record): bool => $record?->pageUrl() === null),
                     $snippet('embed_script', __('packstub-form-builder::form-builder.embed.script'), fn (Form $record): string => '<div data-form-builder="'.$record->slug.'"></div>'.PHP_EOL.'<script src="'.$record->embedScriptUrl().'" async></script>', __('packstub-form-builder::form-builder.embed.script_hint'))
-                        ->hidden(fn (Form $record): bool => $record->embedScriptUrl() === null),
+                        ->hidden(fn (?Form $record): bool => $record?->embedScriptUrl() === null),
                     $snippet('embed_json', __('packstub-form-builder::form-builder.embed.json'), fn (Form $record): string => 'GET '.$record->definitionUrl().PHP_EOL.'POST '.$record->submitUrl(), __('packstub-form-builder::form-builder.embed.json_hint')),
                 ]),
         ];

@@ -15,6 +15,7 @@ use Packstub\FormBuilder\FormBuilder;
 use Packstub\FormBuilder\Models\Form;
 use Packstub\FormBuilder\Models\FormSubmission;
 use Packstub\FormBuilder\Models\ShareLink;
+use Packstub\FormBuilder\Uploads\Uploads;
 
 /**
  * The one path every submission takes, whatever the renderer: availability,
@@ -67,13 +68,16 @@ class Submitter
         }
 
         try {
-            if ($form->store_submissions) {
-                DB::transaction(function () use ($form, $submission, $link, $context): void {
-                    $submission->number = $this->nextNumber($form);
-                    $this->assertRoomLeft($form, $link, $context);
-                    $submission->save();
-                });
-            }
+            DB::transaction(function () use ($form, $submission, $link, $context): void {
+                // Locks the form's row, so two posts can't take the last place.
+                $number = $this->nextNumber($form);
+                $this->assertRoomLeft($form, $link, $context);
+                $submission->number = $form->store_submissions ? $number : null;
+
+                // A form that doesn't store submissions keeps a receipt,
+                // which its limits count and whose files prune keeps.
+                $form->store_submissions ? $submission->save() : $this->keepReceipt($form, $submission);
+            });
         } catch (\Throwable $e) {
             $this->tokens->release($form, $token);
 
@@ -178,11 +182,17 @@ class Submitter
             return false;
         }
 
-        $query = $form->submissions();
+        foreach ([$form->submissions(), $form->receipts()] as $query) {
+            $found = $context->userId !== null
+                ? $query->where('user_id', $context->userId)->exists()
+                : $query->where('fingerprint', $fingerprint)->exists();
 
-        return $context->userId !== null
-            ? $query->where('user_id', $context->userId)->exists()
-            : $query->where('fingerprint', $fingerprint)->exists();
+            if ($found) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -315,7 +325,7 @@ class Submitter
      */
     protected function assertRoomLeft(Form $form, ?ShareLink $link, SubmissionContext $context): void
     {
-        if (($max = $form->maxSubmissions()) !== null && $form->submissions()->count() >= $max) {
+        if (($max = $form->maxSubmissions()) !== null && $form->acceptedCount() >= $max) {
             throw new FormClosedException((string) $form->setting('full_message', __('packstub-form-builder::form-builder.frontend.full')));
         }
 
@@ -326,6 +336,24 @@ class Submitter
         if ($form->onePerPerson() && $this->hasSubmitted($form, $context)) {
             throw new FormClosedException((string) $form->setting('already_submitted_message', __('packstub-form-builder::form-builder.frontend.already_submitted')));
         }
+    }
+
+    protected function keepReceipt(Form $form, FormSubmission $submission): void
+    {
+        $files = [];
+
+        foreach ($form->inputFields() as $field) {
+            if ($field->type::id() === 'file') {
+                array_push($files, ...Uploads::files($submission->value($field->key)));
+            }
+        }
+
+        $form->receipts()->create([
+            'share_link_id' => $submission->share_link_id,
+            'user_id' => $submission->user_id,
+            'fingerprint' => $submission->fingerprint,
+            'files' => $files === [] ? null : $files,
+        ]);
     }
 
     protected function nextNumber(Form $form): int

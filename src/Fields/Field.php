@@ -77,8 +77,8 @@ final class Field
             placeholder: self::nullableString($data['placeholder'] ?? null),
             hint: self::nullableString($data['hint'] ?? null),
             required: $type->isInput() && (bool) ($data['required'] ?? false),
-            default: $data['default'] ?? null,
-            options: array_diff_key($data, array_flip(self::RESERVED)),
+            default: $type->prefillable() ? ($data['default'] ?? null) : null,
+            options: self::normalizeOptions(array_diff_key($data, array_flip(self::RESERVED))),
             rules: self::normalizeRules($data['rules'] ?? []),
             width: self::normalizeWidth($data['width'] ?? null),
             data: $data,
@@ -222,7 +222,7 @@ final class Field
         $required = $values === null ? $this->required : $this->isRequiredFor($values);
         $rules = [$required ? 'required' : 'nullable'];
 
-        foreach ([...$this->type->rules($this), ...$this->pickedRules(), ...$this->rules] as $rule) {
+        foreach ([...$this->type->rules($this), ...$this->pickedRules(), ...$this->extraRules()] as $rule) {
             if ($rule !== null && $rule !== '' && ! in_array($rule, $rules, true)) {
                 $rules[] = $rule;
             }
@@ -251,6 +251,31 @@ final class Field
     }
 
     /**
+     * The extra rules typed in the builder that a form editor may add
+     * (ValidationRules::allowsExtra()). Checked here, where the rules run,
+     * so forms saved earlier or imported are held to it too.
+     *
+     * @return array<int, string>
+     */
+    public function extraRules(): array
+    {
+        $rules = [];
+
+        foreach ($this->rules as $rule) {
+            // One tag is one rule: "max:5|exists:…" is split like a rule string.
+            $parts = in_array(ValidationRules::ruleName($rule), ['regex', 'notregex'], true) ? [$rule] : explode('|', $rule);
+
+            foreach ($parts as $part) {
+                if (($part = trim($part)) !== '' && ValidationRules::allowsExtra($part)) {
+                    $rules[] = $part;
+                }
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
      * The rules picked from the list, as Laravel rules.
      *
      * @return array<int, mixed>
@@ -262,7 +287,7 @@ final class Field
         foreach ($this->validation as $entry) {
             $rule = ValidationRules::toLaravel($entry['rule'], $entry['value']);
 
-            if ($rule !== null) {
+            if ($rule !== null && ValidationRules::hasValidPattern($rule)) {
                 $rules[] = $rule;
             }
         }
@@ -365,6 +390,28 @@ final class Field
             fn ($rule): string => is_string($rule) ? trim($rule) : '',
             $rules,
         )));
+    }
+
+    /**
+     * A link a field shows (a consent's "link_url") only as an http, https
+     * or mailto address or a path on this site: an imported form could
+     * carry any scheme, and every renderer prints it as an href.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    private static function normalizeOptions(array $options): array
+    {
+        if (array_key_exists('link_url', $options)) {
+            $url = is_string($options['link_url']) ? trim($options['link_url']) : '';
+            $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+            $safe = in_array($scheme, ['http', 'https', 'mailto'], true)
+                || ($scheme === '' && str_starts_with($url, '/') && ! str_starts_with($url, '//') && ! str_contains($url, ':'));
+
+            $options['link_url'] = $safe ? $url : null;
+        }
+
+        return $options;
     }
 
     /**

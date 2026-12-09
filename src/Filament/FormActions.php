@@ -14,7 +14,6 @@ use Filament\Support\Enums\FontFamily;
 use Filament\Support\Enums\IconPosition;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Packstub\FormBuilder\Filament\Resources\FormResource;
@@ -287,7 +286,8 @@ class FormActions
             ])
             ->action(function (array $data): void {
                 $file = $data['file'] ?? null;
-                $contents = $file instanceof TemporaryUploadedFile ? $file->get() : (is_string($file) ? Storage::get($file) : null);
+                // Only the file just uploaded: a string here comes from the browser.
+                $contents = $file instanceof TemporaryUploadedFile ? $file->get() : null;
                 $decoded = is_string($contents) ? json_decode($contents, true) : null;
                 $definition = is_array($decoded) ? ($decoded['form'] ?? $decoded) : null;
 

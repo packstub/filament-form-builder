@@ -17,7 +17,9 @@ class ShowFormController
     {
         $form = FormBuilder::formModel()::query()->where('slug', $form)->firstOrFail();
 
-        if ($form->isPrivate() && ! $request->hasValidSignatureWhileIgnoring(['embed'])) {
+        // The page's own state parameters, added after a post or a password
+        // try, are not part of what the signature grants.
+        if ($form->isPrivate() && ! $request->hasValidSignatureWhileIgnoring(['embed', 'fb_success', 'fb_state', 'fb_locked', 'fb_key'])) {
             abort(403, __('packstub-form-builder::form-builder.frontend.private'));
         }
 

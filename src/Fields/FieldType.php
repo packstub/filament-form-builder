@@ -111,6 +111,17 @@ abstract class FieldType
     }
 
     /**
+     * Whether the field may start with a value it didn't get from the
+     * visitor: a default or the page URL's query parameters. A checkbox
+     * never does: a box ticked before the visitor sees it is not their
+     * consent.
+     */
+    public function prefillable(): bool
+    {
+        return true;
+    }
+
+    /**
      * Whether the value can be prefilled from the page URL and compared in conditions.
      */
     public function isComparable(): bool

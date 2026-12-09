@@ -64,8 +64,19 @@ class Form extends Model
     protected static function booted(): void
     {
         static::saving(function (self $form): void {
-            // A name without a letter or digit to slug ("!!!") gets a random slug.
+            // A name without a letter or digit to slug ("!!!") gets a random slug;
+            // a slug made from the name gets a suffix when it is taken.
+            $derived = blank($form->slug);
             $form->slug = Str::slug($form->slug ?: $form->name) ?: 'form-'.Str::lower(Str::random(8));
+
+            if ($derived) {
+                $base = $form->slug;
+                $suffix = 2;
+
+                while ($form->newQueryWithoutScopes()->where('slug', $form->slug)->when($form->exists, fn (Builder $query) => $query->whereKeyNot($form->getKey()))->exists()) {
+                    $form->slug = $base.'-'.$suffix++;
+                }
+            }
             $form->fields = static::normalizeFieldDefinitions($form->fields ?? []);
             $form->resolvedSections = null;
         });
@@ -112,6 +123,23 @@ class Form extends Model
     public function webhookDeliveries(): HasMany
     {
         return $this->hasMany(FormBuilder::webhookDeliveryModel(), 'form_id');
+    }
+
+    /**
+     * The receipts of submissions the form accepted without storing them.
+     */
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(SubmissionReceipt::class, 'form_id');
+    }
+
+    /**
+     * Every submission the form accepted: stored ones and, while it
+     * doesn't store them, receipts. What max_submissions counts.
+     */
+    public function acceptedCount(): int
+    {
+        return $this->submissions()->count() + $this->receipts()->count();
     }
 
     public function shareLinks(): HasMany
@@ -705,9 +733,15 @@ class Form extends Model
         return $this->setting('page_logo');
     }
 
+    /**
+     * The brand colour as a hex colour (#abc, #aabbcc), or null: it is
+     * printed into a style attribute, where anything else could add rules.
+     */
     public function brandColor(): ?string
     {
-        return $this->setting('brand_color');
+        $color = $this->setting('brand_color');
+
+        return is_string($color) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', trim($color)) ? trim($color) : null;
     }
 
     public function prefillsFromQuery(): bool
@@ -751,7 +785,7 @@ class Form extends Model
             return $this->closedMessage();
         }
 
-        if (($max = $this->maxSubmissions()) !== null && $this->exists && $this->submissions()->count() >= $max) {
+        if (($max = $this->maxSubmissions()) !== null && $this->exists && $this->acceptedCount() >= $max) {
             return (string) $this->setting('full_message', __('packstub-form-builder::form-builder.frontend.full'));
         }
 

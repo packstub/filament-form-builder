@@ -14,6 +14,15 @@ use Packstub\FormBuilder\FormBuilder;
 final class OutboundUrl
 {
     /**
+     * Ranges PHP's filter lets through as public that still reach another
+     * network or many hosts: NAT64 (an IPv4 address inside IPv6),
+     * deprecated site-local, IPv4-compatible IPv6, and multicast.
+     */
+    private const BLOCKED = [
+        '64:ff9b::/96', '64:ff9b:1::/48', 'fec0::/10', '::/96', 'ff00::/8', '224.0.0.0/4',
+    ];
+
+    /**
      * Whether webhooks may reach private, loopback and reserved addresses:
      * config "webhooks.private_networks", or when it is null (the default),
      * only outside tenancy, where the people who build forms are the
@@ -38,6 +47,13 @@ final class OutboundUrl
         $host = strtolower(trim((string) ($parts['host'] ?? ''), '[]'));
 
         if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
+            return null;
+        }
+
+        $ports = config('packstub-form-builder.webhooks.ports', [80, 443]);
+        $port = (int) ($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
+
+        if (is_array($ports) && ! in_array($port, array_map('intval', $ports), true)) {
             return null;
         }
 
@@ -67,7 +83,43 @@ final class OutboundUrl
 
     public static function isPublic(string $address): bool
     {
-        return filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE | FILTER_FLAG_GLOBAL_RANGE) !== false;
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE | FILTER_FLAG_GLOBAL_RANGE) === false) {
+            return false;
+        }
+
+        foreach (self::BLOCKED as $range) {
+            if (self::inRange($address, $range)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static function inRange(string $address, string $range): bool
+    {
+        [$network, $bits] = explode('/', $range);
+        $ip = inet_pton($address);
+        $net = inet_pton($network);
+
+        if ($ip === false || $net === false || strlen($ip) !== strlen($net)) {
+            return false;
+        }
+
+        $bytes = intdiv((int) $bits, 8);
+        $rest = (int) $bits % 8;
+
+        if (substr($ip, 0, $bytes) !== substr($net, 0, $bytes)) {
+            return false;
+        }
+
+        if ($rest === 0) {
+            return true;
+        }
+
+        $mask = (0xFF << (8 - $rest)) & 0xFF;
+
+        return (ord($ip[$bytes]) & $mask) === (ord($net[$bytes]) & $mask);
     }
 
     /**

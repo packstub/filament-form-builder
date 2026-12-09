@@ -38,6 +38,10 @@ class PruneCommand extends Command
                 continue;
             }
 
+            // Receipts go with the same retention; their files are then
+            // unused and go with the orphans.
+            $dry || $form->receipts()->where('created_at', '<', now()->subDays($days))->delete();
+
             $query = $form->submissions()->where('created_at', '<', now()->subDays($days));
 
             if ($dry) {
@@ -63,7 +67,7 @@ class PruneCommand extends Command
             $anonymized = $dry ? $query->count() : $query->update(['ip' => null, 'user_agent' => null]);
         }
 
-        $orphans = $this->pruneOrphanUploads($dry);
+        $orphans = $this->pruneOrphanUploads($dry) + $this->pruneDeletedForms($dry);
 
         $keepDeliveries = (int) config('packstub-form-builder.webhooks.keep_days', 30);
 
@@ -78,7 +82,7 @@ class PruneCommand extends Command
 
     /**
      * Delete the files in each form's uploads directory that no submission
-     * of the form holds and that are older than "uploads.orphan_days".
+     * or receipt of the form holds and that are older than "uploads.orphan_days".
      */
     protected function pruneOrphanUploads(bool $dry): int
     {
@@ -113,6 +117,12 @@ class PruneCommand extends Command
                 }
             }
 
+            foreach ($form->receipts()->whereNotNull('files')->cursor() as $receipt) {
+                foreach ($receipt->files ?? [] as $path) {
+                    $held[$path] = true;
+                }
+            }
+
             foreach ($files as $path) {
                 if (isset($held[$path]) || $disk->lastModified($path) >= $before) {
                     continue;
@@ -121,6 +131,38 @@ class PruneCommand extends Command
                 $dry || $disk->delete($path);
                 $count++;
             }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Delete the uploads directories of forms that no longer exist (deleted
+     * by a query or by the database, without the model event that takes
+     * them along). Returns the number of files deleted. Only the current
+     * tenant's directories: "tenants/" holds other tenants' forms.
+     */
+    protected function pruneDeletedForms(bool $dry): int
+    {
+        $disk = Storage::disk(Uploads::disk());
+        $root = Uploads::root();
+        $model = FormBuilder::formModel();
+        $numeric = (new $model)->getKeyType() === 'int';
+        $count = 0;
+
+        foreach ($disk->directories($root) as $directory) {
+            $key = basename($directory);
+
+            if ($key === Uploads::TENANTS && $root === Uploads::configuredRoot()) {
+                continue;
+            }
+
+            if (($numeric && ! ctype_digit($key)) || $model::query()->withoutGlobalScopes()->whereKey($key)->exists()) {
+                continue;
+            }
+
+            $count += count($disk->allFiles($directory));
+            $dry || $disk->deleteDirectory($directory);
         }
 
         return $count;

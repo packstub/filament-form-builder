@@ -100,7 +100,7 @@ final class ChannelMessage
             'url' => $url,
             'fields' => array_map(fn (array $row): array => [
                 'name' => Str::limit($row['label'], 250, '…'),
-                'value' => $row['value'],
+                'value' => self::markdownEscape($row['value']),
                 'inline' => false,
             ], $rows),
             'timestamp' => now()->toIso8601String(),
@@ -121,7 +121,7 @@ final class ChannelMessage
             'version' => '1.4',
             'body' => array_values(array_filter([
                 ['type' => 'TextBlock', 'text' => $title, 'weight' => 'Bolder', 'size' => 'Medium', 'wrap' => true],
-                $rows === [] ? null : ['type' => 'FactSet', 'facts' => array_map(fn (array $row): array => ['title' => $row['label'], 'value' => $row['value']], $rows)],
+                $rows === [] ? null : ['type' => 'FactSet', 'facts' => array_map(fn (array $row): array => ['title' => $row['label'], 'value' => self::markdownEscape($row['value'])], $rows)],
             ])),
         ];
 
@@ -158,6 +158,15 @@ final class ChannelMessage
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * A visitor's value as literal text in Discord's and Teams' Markdown: no
+     * masked links, emphasis, code, quotes or headings.
+     */
+    private static function markdownEscape(string $text): string
+    {
+        return (string) preg_replace('/([\\\\`*_~|>#\[\]()])/', '\\\\$1', $text);
     }
 
     private static function slackEscape(string $text): string

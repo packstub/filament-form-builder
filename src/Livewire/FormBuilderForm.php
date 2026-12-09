@@ -67,6 +67,7 @@ class FormBuilderForm extends Component implements HasForms
 
     public ?string $error = null;
 
+    #[Locked]
     public bool $locked = false;
 
     public ?string $password = null;
@@ -98,7 +99,7 @@ class FormBuilderForm extends Component implements HasForms
 
         if ($model->prefillsFromQuery()) {
             foreach ($model->inputFields() as $field) {
-                if (! array_key_exists($field->key, $prefill) && request()->query->has($field->key)) {
+                if ($field->type->prefillable() && ! array_key_exists($field->key, $prefill) && request()->query->has($field->key)) {
                     $prefill[$field->key] = request()->query($field->key);
                 }
             }
@@ -259,7 +260,7 @@ class FormBuilderForm extends Component implements HasForms
         }
 
         [$max, $minutes] = array_map('intval', array_pad(explode(',', $throttle), 2, '1'));
-        $key = 'packstub-form-builder:livewire:'.$action.':'.request()->ip();
+        $key = 'packstub-form-builder:livewire:'.$action.':'.($this->formId ?? 'array').':'.request()->ip();
 
         if (RateLimiter::tooManyAttempts($key, max(1, $max))) {
             return true;

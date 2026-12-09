@@ -111,7 +111,7 @@ class Form extends Component
 
         if ($this->form?->prefillsFromQuery()) {
             foreach ($this->form->inputFields() as $field) {
-                if (! array_key_exists($field->key, $values) && $request->query->has($field->key)) {
+                if ($field->type->prefillable() && ! array_key_exists($field->key, $values) && $request->query->has($field->key)) {
                     $values[$field->key] = $request->query($field->key);
                 }
             }
@@ -205,6 +205,7 @@ class Form extends Component
             'password_label' => __('packstub-form-builder::form-builder.frontend.password_label'),
             'password_wrong' => __('packstub-form-builder::form-builder.frontend.password_wrong'),
             'unlock' => __('packstub-form-builder::form-builder.frontend.unlock'),
+            'password_required' => __('packstub-form-builder::form-builder.frontend.password_required'),
         ];
     }
 }

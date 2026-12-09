@@ -23,6 +23,7 @@ return [
         'submissions' => 'form_builder_submissions',
         'webhook_deliveries' => 'form_builder_webhook_deliveries',
         'share_links' => 'form_builder_share_links',
+        'receipts' => 'form_builder_receipts',
     ],
 
     /*
@@ -159,6 +160,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Validation
+    |--------------------------------------------------------------------------
+    |
+    | "allowed_rules" lists the rule names a form editor may type as extra
+    | validation rules (["max", "regex", ...]); other rules are refused in
+    | the editor and skipped on submit, including in forms saved earlier or
+    | imported. null (the default) allows every rule outside tenancy and,
+    | with tenancy, only rules that look at the value itself: never exists,
+    | unique or another rule that queries your database. true allows all.
+    |
+    */
+
+    'validation' => [
+        'allowed_rules' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Uploads
     |--------------------------------------------------------------------------
     |
@@ -167,8 +186,13 @@ return [
     | route, with links valid for "link_minutes" (null: no expiry). "max_kb"
     | is the default size limit; "attach_max_kb" caps what the notification
     | email attaches. `form-builder:prune` deletes uploads no submission
-    | holds (a form that doesn't store submissions, a post that failed
-    | validation) once they are "orphan_days" old (0 keeps them).
+    | or receipt holds (a post that failed validation) once they are
+    | "orphan_days" old (0 keeps them). With a database per tenant (Filament
+    | Tenancy), form ids repeat between tenants: "per_tenant" puts each
+    | tenant's forms under "{directory}/tenants/{tenant key}". null (the
+    | default) does it only when stancl's filesystem bootstrapper does not
+    | already give each tenant its own root on the disk; true always, false
+    | never.
     |
     */
 
@@ -179,6 +203,7 @@ return [
         'attach_max_kb' => 10240,
         'link_minutes' => 1440,
         'orphan_days' => 7,
+        'per_tenant' => null,
     ],
 
     /*
@@ -249,7 +274,12 @@ return [
     | "from" of your app. "custom_from" lets a form set its own sender
     | address; null means on, except with "tenancy.enabled", where the
     | people who build forms must not send as any address on your mailer
-    | (the sender name stays theirs to set).
+    | (the sender name stays theirs to set). "autoresponder" lets a form send
+    | a confirmation to the visitor; null means on, except with tenancy,
+    | where your customers would send from your mailer to any address a
+    | visitor types. "autoresponder_per_address" and
+    | "autoresponder_per_form" cap those emails ("attempts,minutes": one per
+    | address and form an hour, 500 per form a day; null: no limit).
     |
     */
 
@@ -257,6 +287,9 @@ return [
         'from_email' => env('FORM_BUILDER_FROM_EMAIL'),
         'from_name' => env('FORM_BUILDER_FROM_NAME'),
         'custom_from' => null,
+        'autoresponder' => null,
+        'autoresponder_per_address' => '1,60',
+        'autoresponder_per_form' => '500,1440',
     ],
 
     /*
@@ -271,8 +304,9 @@ return [
     |
     | "private_networks" lets webhooks and chat channels reach private,
     | loopback and reserved addresses (localhost, 10.x, 169.254.169.254...).
-    | Off, a URL must resolve to public addresses only, the request goes to
-    | the address that was checked and follows no redirect. Null means on,
+    | Off, a URL must resolve to public addresses only and use one of
+    | "ports" (null: any), the request goes to the address that was checked,
+    | not through a proxy, and follows no redirect. Null means on,
     | except with "tenancy.enabled", where the people who build forms are
     | your customers.
     |
@@ -285,6 +319,7 @@ return [
         'keep_days' => 30,
         'verify_ssl' => true,
         'private_networks' => null,
+        'ports' => [80, 443],
     ],
 
     /*

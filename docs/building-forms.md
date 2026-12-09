@@ -19,12 +19,12 @@ Open **Forms**, create one, and add fields from the block picker on the **Fields
 | Number | int or float | Minimum, maximum, step |
 | Amount | float | Prefix, suffix, decimals, minimum, maximum |
 | Long text | string | Rows, maximum length |
-| Rich text | HTML (safe tags only) | Rows; a rich editor in the Livewire renderer, a text area elsewhere |
+| Rich text | HTML (safe tags only, cleaned by a sanitizer: no scripts, event handlers or styles; links http, https and mailto only) | Rows; a rich editor in the Livewire renderer, a text area elsewhere |
 | Dropdown | one choice | Choices (value → label) |
 | Multi-select | list of choices | Choices |
 | Radio buttons | one choice | Choices, in up to four columns |
 | Toggle buttons | one choice | Choices, shown as a row of buttons |
-| Checkbox | true / false | Required means it must be ticked |
+| Checkbox | true / false | Required means it must be ticked; always starts unticked (no default, no prefill from the URL), as consent must be given by the visitor |
 | Toggle | true / false | A switch; same value as a checkbox |
 | Checkbox list | list of choices | Choices, in up to four columns |
 | Tags | list of strings | Maximum number; comma-separated in the plain renderer |
@@ -92,7 +92,7 @@ Three layers, all optional, in the **Validation** section under the field's sett
 
 - **Validation** — rules picked from a list that fits the type: minimum, maximum, between, pattern, letters only, starts with, one of, email, URL, whole number, greater than, after, before, file types, maximum size… Each takes a value where it needs one.
 - **Custom error message** — one message shown instead of the default for every rule of the field.
-- **Extra validation rules** — any Laravel rule, one per tag, such as `max:100`, `starts_with:+`, `regex:/^[A-Z]/`.
+- **Extra validation rules** — Laravel rules, one per tag, such as `max:100`, `starts_with:+`, `regex:/^[A-Z]/`. With `tenancy.enabled`, only rules that look at the value itself are allowed: never `exists`, `unique` or another rule that queries your database, since a visitor could use the form to check what your tables hold. `validation.allowed_rules` sets the list. A pattern that isn't a valid regular expression is refused.
 
 Required and the rules run on the server in every renderer; the Livewire renderer also validates in place.
 

@@ -4,12 +4,16 @@ namespace Packstub\FormBuilder;
 
 use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Packstub\FormBuilder\Commands\PruneCommand;
 use Packstub\FormBuilder\Events\SubmissionReceived;
@@ -31,6 +35,7 @@ use Packstub\FormBuilder\Listeners\SendPanelNotifications;
 use Packstub\FormBuilder\Listeners\SendSubmissionNotifications;
 use Packstub\FormBuilder\Livewire\FormBuilderForm;
 use Packstub\FormBuilder\Livewire\LivewireAssets;
+use Packstub\FormBuilder\Models\Form;
 use Packstub\FormBuilder\Models\FormSubmission;
 use Packstub\FormBuilder\Uploads\Uploads;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
@@ -49,7 +54,7 @@ class FormBuilderServiceProvider extends PackageServiceProvider
             ->hasViews(static::$name)
             ->hasTranslations()
             ->hasCommand(PruneCommand::class)
-            ->hasMigrations(['create_form_builder_tables', 'add_logic_and_webhooks_to_form_builder_tables', 'add_share_links_and_owner_to_form_builder_tables'])
+            ->hasMigrations(['create_form_builder_tables', 'add_logic_and_webhooks_to_form_builder_tables', 'add_share_links_and_owner_to_form_builder_tables', 'add_receipts_to_form_builder_tables'])
             ->hasInstallCommand(function (InstallCommand $command): void {
                 $command
                     ->publishConfigFile()
@@ -80,14 +85,19 @@ class FormBuilderServiceProvider extends PackageServiceProvider
                 $this->app->make(ChoiceSources::class)->flush();
             }
         });
+        // The sinks first: for a form that doesn't store submissions they
+        // hold the only copy. The others report a failure and go on.
+        Event::listen(SubmissionReceived::class, DispatchToSinks::class);
         Event::listen(SubmissionReceived::class, SendSubmissionNotifications::class);
         Event::listen(SubmissionReceived::class, SendAutoresponder::class);
         Event::listen(SubmissionReceived::class, SendPanelNotifications::class);
         Event::listen(SubmissionReceived::class, DispatchWebhook::class);
         Event::listen(SubmissionReceived::class, SendChannelMessages::class);
-        Event::listen(SubmissionReceived::class, DispatchToSinks::class);
 
         FormBuilder::submissionModel()::deleting(fn (FormSubmission $submission) => Uploads::deleteFor($submission));
+        // The database deletes a form's submissions by cascade, without their
+        // events: the form takes its uploads directory with it.
+        FormBuilder::formModel()::deleted(fn (Form $form) => Storage::disk(Uploads::disk())->deleteDirectory(Uploads::directory($form)));
 
         Blade::componentNamespace('Packstub\\FormBuilder\\View\\Components', 'form-builder');
         Livewire::component('form-builder', FormBuilderForm::class);
@@ -114,10 +124,8 @@ class FormBuilderServiceProvider extends PackageServiceProvider
     {
         $prefix = trim((string) config('packstub-form-builder.routes.prefix', 'forms'), '/');
         $middleware = (array) config('packstub-form-builder.routes.middleware', ['web']);
-        $throttle = config('packstub-form-builder.submissions.throttle', '10,1');
-        $throttled = array_values(array_filter([...$middleware, $throttle ? "throttle:{$throttle}" : null]));
-        $validateThrottle = config('packstub-form-builder.submissions.validate_throttle', '60,1');
-        $validateMiddleware = array_values(array_filter([...$middleware, $validateThrottle ? "throttle:{$validateThrottle},packstub-form-builder-validate" : null]));
+        $throttled = [...$middleware, ...$this->limiter('packstub-form-builder', 'throttle', '10,1')];
+        $validateMiddleware = [...$middleware, ...$this->limiter('packstub-form-builder-validate', 'validate_throttle', '60,1')];
 
         Route::prefix($prefix)->name('packstub-form-builder.')->group(function () use ($middleware, $throttled, $validateMiddleware): void {
             Route::get('files/{submission}/{field}/{index?}', DownloadFileController::class)
@@ -161,5 +169,29 @@ class FormBuilderServiceProvider extends PackageServiceProvider
                 ->where('token', '[A-Za-z0-9]+')
                 ->name('packstub-form-builder.share');
         }
+    }
+
+    /**
+     * A named rate limiter for config "submissions.{$setting}" ("attempts,
+     * minutes"; empty: none), counted per route, form and visitor, so the
+     * wrong passwords or posts of one form never block another. Returns the
+     * middleware that applies it.
+     *
+     * @return array<int, string>
+     */
+    protected function limiter(string $name, string $setting, string $default): array
+    {
+        $throttle = config('packstub-form-builder.submissions.'.$setting, $default);
+
+        if (! is_string($throttle) || $throttle === '') {
+            return [];
+        }
+
+        [$attempts, $minutes] = array_map('intval', array_pad(explode(',', $throttle, 2), 2, '1'));
+
+        RateLimiter::for($name, fn (Request $request): Limit => Limit::perMinutes(max(1, $minutes), max(1, $attempts))
+            ->by(implode('|', [$request->route()?->getName(), $request->route('form'), $request->user()?->getAuthIdentifier() ?? $request->ip()])));
+
+        return ['throttle:'.$name];
     }
 }

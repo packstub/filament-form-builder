@@ -68,7 +68,7 @@ it('normalises and formats the values of the new types', function (): void {
         ->and($data['score'])->toBe(4)
         ->and($data['colour'])->toBe('#ff0000')
         ->and($data['budget'])->toBe(1234.57)
-        ->and($data['story'])->toBe('<p>Hello <b>you</b>alert(1)<a href="#">link</a></p>')
+        ->and($data['story'])->toBe('<p>Hello <b>you</b><a rel="noopener noreferrer nofollow">link</a></p>')
         ->and($data['country'])->toBe('DE')
         ->and($data['terms'])->toBeTrue()
         ->and($data['attachment'])->toHaveCount(1)
@@ -86,7 +86,7 @@ it('normalises and formats the values of the new types', function (): void {
         ->and($formatted['keywords']['value'])->toBe('laravel, filament')
         ->and($formatted['score']['value'])->toBe('4 / 5')
         ->and($formatted['budget']['value'])->toBe('€1,234.57')
-        ->and($formatted['story']['value'])->toBe('Hello youalert(1)link')
+        ->and($formatted['story']['value'])->toBe('Hello youlink')
         ->and($formatted['country']['value'])->toBe('Germany')
         ->and($formatted['attachment']['value'])->toBe('brief-q1.pdf')
         ->and(Uploads::originalName($data['attachment'][0]))->toBe('brief-q1.pdf');

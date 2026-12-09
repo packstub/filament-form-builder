@@ -76,8 +76,7 @@ trait HasChoices
      */
     protected function choiceRules(Field $field): array
     {
-        $values = array_keys($field->choices());
-
-        return $values === [] ? [] : [Rule::in($values)];
+        // No choices (an empty list, a source that is gone): nothing is valid.
+        return [Rule::in(array_map('strval', array_keys($field->choices())))];
     }
 }

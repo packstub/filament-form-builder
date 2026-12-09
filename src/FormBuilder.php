@@ -14,6 +14,7 @@ use Packstub\FormBuilder\Contracts\SubmissionSink;
 use Packstub\FormBuilder\Fields\ChoiceSources;
 use Packstub\FormBuilder\Fields\FieldType;
 use Packstub\FormBuilder\Fields\FieldTypeRegistry;
+use Packstub\FormBuilder\Fields\ValidationRules;
 use Packstub\FormBuilder\Models\Form;
 use Packstub\FormBuilder\Models\FormSubmission;
 use Packstub\FormBuilder\Models\ShareLink;
@@ -226,6 +227,19 @@ class FormBuilder
     }
 
     /**
+     * Whether forms may send a confirmation email to the visitor (config
+     * "notifications.autoresponder"), or when it is null (the default),
+     * only outside tenancy: it goes to an address the visitor types, from
+     * your mailer, with a text your customer wrote.
+     */
+    public static function allowsAutoresponder(): bool
+    {
+        $allowed = config('packstub-form-builder.notifications.autoresponder');
+
+        return $allowed === null ? static::tenantColumn() === null : (bool) $allowed;
+    }
+
+    /**
      * Whether forms may carry their own JavaScript: config
      * "frontend.custom_js", or when it is null (the default), only outside
      * tenancy, where the people who build forms are the site's own.
@@ -235,6 +249,29 @@ class FormBuilder
         $allowed = config('packstub-form-builder.frontend.custom_js');
 
         return $allowed === null ? static::tenantColumn() === null : (bool) $allowed;
+    }
+
+    /**
+     * The rule names a form editor may type as extra validation rules:
+     * config "validation.allowed_rules", or when it is null (the default),
+     * every rule outside tenancy and ValidationRules::SAFE_RULES with it.
+     * Null means every rule.
+     *
+     * @return array<int, string>|null
+     */
+    public static function allowedRules(): ?array
+    {
+        $allowed = config('packstub-form-builder.validation.allowed_rules');
+
+        if ($allowed === null) {
+            return static::tenantColumn() === null ? null : ValidationRules::SAFE_RULES;
+        }
+
+        if ($allowed === true || $allowed === '*') {
+            return null;
+        }
+
+        return array_values(array_filter((array) $allowed, 'is_string'));
     }
 
     // ------------------------------------------------------------------
@@ -446,9 +483,13 @@ class FormBuilder
 
         $model = static::formModel();
 
-        return is_int($form) || ctype_digit((string) $form)
-            ? $model::query()->find($form)
-            : $model::query()->where('slug', $form)->first();
+        if (is_int($form)) {
+            return $model::query()->find($form);
+        }
+
+        // A slug may be all digits: it wins over an id ("12" from a Blade attribute).
+        return $model::query()->where('slug', $form)->first()
+            ?? (ctype_digit($form) ? $model::query()->find($form) : null);
     }
 
     /**
