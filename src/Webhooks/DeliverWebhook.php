@@ -7,6 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Queue\SyncQueue;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Packstub\FormBuilder\Models\WebhookDelivery;
@@ -72,6 +73,8 @@ class DeliverWebhook implements ShouldQueue
             $port = $parts['port'] ?? (strtolower((string) $parts['scheme']) === 'https' ? 443 : 80);
             $options['curl'] = [CURLOPT_RESOLVE => [trim((string) $parts['host'], '[]').':'.$port.':'.(str_contains($address, ':') ? '['.$address.']' : $address)]];
             $options['allow_redirects'] = false;
+            // A proxy would resolve the host itself and ignore the pin.
+            $options['proxy'] = '';
         }
 
         $delivery->attempts++;
@@ -101,7 +104,9 @@ class DeliverWebhook implements ShouldQueue
 
         $max = max(1, (int) config('packstub-form-builder.webhooks.attempts', 3));
 
-        if ($delivery->attempts >= $max) {
+        // On the sync queue a delayed retry would run right away, inside the
+        // visitor's request: one attempt, then the panel's Retry.
+        if ($delivery->attempts >= $max || (config('packstub-form-builder.webhooks.queue', true) && app('queue')->connection($this->connection) instanceof SyncQueue)) {
             $delivery->forceFill(['status' => WebhookDelivery::FAILED, 'next_attempt_at' => null])->save();
 
             return;

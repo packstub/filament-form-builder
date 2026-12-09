@@ -19,6 +19,7 @@ All notable changes to `packstub/filament-form-builder` are documented here.
 - Security: the JSON definition of a password-protected form gave out its fields and a token without the password; it now needs the key from the unlock route (`?_fb_key=`)
 - Security: the import action could read a form definition from any path on the default disk; it now takes only the uploaded file
 - Security: a field label starting with `=` became a formula in the Excel export's header row; it stays text now
+- Security: with private networks off, webhooks now also refuse NAT64, site-local, IPv4-compatible and multicast addresses, ports other than 80 and 443 (`webhooks.ports`), and never go through a proxy, which would skip the address check
 - Fixed: when the mailer failed, a form that doesn't store submissions lost the submission before the sinks got it; sinks now run first, and a failing email, notification, webhook or chat message is reported without stopping the rest
 - Fixed: on a form that doesn't store submissions, maximum submissions, one per person and a share link's maximum were never reached; such a form now keeps a receipt (no answers) of each submission, which the limits count
 - Fixed: `form-builder:prune` deleted the uploads of a form that doesn't store submissions although a sink still pointed at them; files a receipt lists are now kept
@@ -29,6 +30,7 @@ All notable changes to `packstub/filament-form-builder` are documented here.
 - Fixed: a revoked or expired share link still showed the success message when its URL carried one; it answers 403 now
 - Fixed: a slug such as `contact_us` passed the editor's check and then failed as `contact-us` with a server error, and so did a new form named like an existing one; the editor now checks the slug as saved, and a slug made from the name gets a free suffix
 - Fixed: `FormBuilder::find('123')` took an all-digit slug as an id; a slug now wins
+- Fixed: on the `sync` queue, a failing webhook was retried inside the visitor's request, up to three times its timeout; it is tried once there, and can be retried from the panel
 - Fixed: an extra rule with an invalid pattern gave a server error on the form's page; the editor now refuses it
 - Fixed: on Filament 5.12, creating a new form gave a server error
 

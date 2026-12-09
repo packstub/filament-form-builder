@@ -74,7 +74,7 @@ Set a **Webhook URL** and every submission is posted there as JSON:
 | Include the visitor details | The `meta` block |
 | Extra headers | Sent with every request |
 
-Deliveries are queued (`webhooks.queue`), retried with a growing delay (1, 5, 25 minutes…) up to `webhooks.attempts` times, and listed under **Deliveries** on the form's page with their status, attempts and response, where a failed one can be retried. `form-builder:prune` drops deliveries older than `webhooks.keep_days`.
+Deliveries are queued (`webhooks.queue`), retried with a growing delay (1, 5, 25 minutes…) up to `webhooks.attempts` times (on the `sync` queue, once: a retry would run inside the visitor's request), and listed under **Deliveries** on the form's page with their status, attempts and response, where a failed one can be retried. `form-builder:prune` drops deliveries older than `webhooks.keep_days`.
 
 Make, n8n, Zapier's *Webhooks by Zapier* and any endpoint of your own take this payload as is.
 
