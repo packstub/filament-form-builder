@@ -222,7 +222,7 @@ final class Field
         $required = $values === null ? $this->required : $this->isRequiredFor($values);
         $rules = [$required ? 'required' : 'nullable'];
 
-        foreach ([...$this->type->rules($this), ...$this->pickedRules(), ...$this->rules] as $rule) {
+        foreach ([...$this->type->rules($this), ...$this->pickedRules(), ...$this->extraRules()] as $rule) {
             if ($rule !== null && $rule !== '' && ! in_array($rule, $rules, true)) {
                 $rules[] = $rule;
             }
@@ -251,6 +251,31 @@ final class Field
     }
 
     /**
+     * The extra rules typed in the builder that a form editor may add
+     * (ValidationRules::allowsExtra()). Checked here, where the rules run,
+     * so forms saved earlier or imported are held to it too.
+     *
+     * @return array<int, string>
+     */
+    public function extraRules(): array
+    {
+        $rules = [];
+
+        foreach ($this->rules as $rule) {
+            // One tag is one rule: "max:5|exists:…" is split like a rule string.
+            $parts = in_array(ValidationRules::ruleName($rule), ['regex', 'notregex'], true) ? [$rule] : explode('|', $rule);
+
+            foreach ($parts as $part) {
+                if (($part = trim($part)) !== '' && ValidationRules::allowsExtra($part)) {
+                    $rules[] = $part;
+                }
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
      * The rules picked from the list, as Laravel rules.
      *
      * @return array<int, mixed>
@@ -262,7 +287,7 @@ final class Field
         foreach ($this->validation as $entry) {
             $rule = ValidationRules::toLaravel($entry['rule'], $entry['value']);
 
-            if ($rule !== null) {
+            if ($rule !== null && ValidationRules::hasValidPattern($rule)) {
                 $rules[] = $rule;
             }
         }

@@ -2,6 +2,14 @@
 
 All notable changes to `packstub/filament-form-builder` are documented here.
 
+## Unreleased
+
+**Upgrading:** with `tenancy.enabled`, a field's extra validation rules may only check the value itself; rules such as `exists` and `unique` are skipped, in forms saved earlier too. Set `validation.allowed_rules` to `true` to allow every rule again.
+
+- Security: a form editor could add `exists` or `unique` rules, so a visitor could use a public form to check what any table held, across workspaces; with tenancy, extra rules are now limited to rules on the value itself (`validation.allowed_rules`), affecting every version up to 1.5.0
+- Fixed: an extra rule with an invalid pattern gave a server error on the form's page; the editor now refuses it
+- Fixed: on Filament 5.12, creating a new form gave a server error
+
 ## 1.5.0 — 2026-11-24
 
 A security release. Please update: most of these fixes matter in a panel with tenancy, where the people who build forms are your customers.

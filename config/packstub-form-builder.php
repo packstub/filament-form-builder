@@ -159,6 +159,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Validation
+    |--------------------------------------------------------------------------
+    |
+    | "allowed_rules" lists the rule names a form editor may type as extra
+    | validation rules (["max", "regex", ...]); other rules are refused in
+    | the editor and skipped on submit, including in forms saved earlier or
+    | imported. null (the default) allows every rule outside tenancy and,
+    | with tenancy, only rules that look at the value itself: never exists,
+    | unique or another rule that queries your database. true allows all.
+    |
+    */
+
+    'validation' => [
+        'allowed_rules' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Uploads
     |--------------------------------------------------------------------------
     |

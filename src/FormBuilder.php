@@ -14,6 +14,7 @@ use Packstub\FormBuilder\Contracts\SubmissionSink;
 use Packstub\FormBuilder\Fields\ChoiceSources;
 use Packstub\FormBuilder\Fields\FieldType;
 use Packstub\FormBuilder\Fields\FieldTypeRegistry;
+use Packstub\FormBuilder\Fields\ValidationRules;
 use Packstub\FormBuilder\Models\Form;
 use Packstub\FormBuilder\Models\FormSubmission;
 use Packstub\FormBuilder\Models\ShareLink;
@@ -235,6 +236,29 @@ class FormBuilder
         $allowed = config('packstub-form-builder.frontend.custom_js');
 
         return $allowed === null ? static::tenantColumn() === null : (bool) $allowed;
+    }
+
+    /**
+     * The rule names a form editor may type as extra validation rules:
+     * config "validation.allowed_rules", or when it is null (the default),
+     * every rule outside tenancy and ValidationRules::SAFE_RULES with it.
+     * Null means every rule.
+     *
+     * @return array<int, string>|null
+     */
+    public static function allowedRules(): ?array
+    {
+        $allowed = config('packstub-form-builder.validation.allowed_rules');
+
+        if ($allowed === null) {
+            return static::tenantColumn() === null ? null : ValidationRules::SAFE_RULES;
+        }
+
+        if ($allowed === true || $allowed === '*') {
+            return null;
+        }
+
+        return array_values(array_filter((array) $allowed, 'is_string'));
     }
 
     // ------------------------------------------------------------------

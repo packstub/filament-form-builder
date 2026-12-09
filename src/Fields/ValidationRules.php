@@ -2,7 +2,9 @@
 
 namespace Packstub\FormBuilder\Fields;
 
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Packstub\FormBuilder\FormBuilder;
 
 /**
  * The validation rules the builder offers as a list, each with the kinds of
@@ -12,6 +14,23 @@ use Illuminate\Validation\Rule;
  */
 final class ValidationRules
 {
+    /**
+     * The rule names a form editor may type as extra rules when
+     * "validation.allowed_rules" is null and tenancy is on: rules that look
+     * at the value only. Never a rule that queries the database (exists,
+     * unique), reaches the network (active_url) or reads other input.
+     */
+    public const SAFE_RULES = [
+        'accepted', 'after', 'after_or_equal', 'alpha', 'alpha_dash', 'alpha_num', 'array', 'ascii',
+        'before', 'before_or_equal', 'between', 'boolean', 'date', 'date_equals', 'date_format',
+        'decimal', 'declined', 'digits', 'digits_between', 'dimensions', 'distinct',
+        'doesnt_end_with', 'doesnt_start_with', 'email', 'ends_with', 'extensions', 'file',
+        'hex_color', 'image', 'in', 'integer', 'ip', 'ipv4', 'ipv6', 'json', 'list', 'lowercase',
+        'mac_address', 'max', 'max_digits', 'mimes', 'mimetypes', 'min', 'min_digits', 'multiple_of',
+        'not_in', 'not_regex', 'numeric', 'regex', 'size', 'starts_with', 'string', 'timezone',
+        'ulid', 'uppercase', 'url', 'uuid',
+    ];
+
     public const CATEGORY_TEXT = 'text';
 
     public const CATEGORY_NUMBER = 'number';
@@ -186,5 +205,51 @@ final class ValidationRules
             'min_size' => 'min',
             default => $id,
         };
+    }
+
+    /**
+     * Whether a form editor may add this rule as an extra rule: its name is
+     * in "validation.allowed_rules" (see FormBuilder::allowedRules()) and
+     * a pattern rule's pattern compiles.
+     */
+    public static function allowsExtra(string $rule): bool
+    {
+        $allowed = FormBuilder::allowedRules();
+
+        if ($allowed !== null && ! in_array(self::ruleName($rule), array_map(self::ruleName(...), $allowed), true)) {
+            return false;
+        }
+
+        return self::hasValidPattern($rule);
+    }
+
+    /**
+     * False for a regex / not_regex rule whose pattern does not compile,
+     * which would make Laravel's validator throw on every submission.
+     */
+    public static function hasValidPattern(mixed $rule): bool
+    {
+        if (! is_string($rule) || ! in_array(self::ruleName($rule), ['regex', 'notregex'], true)) {
+            return true;
+        }
+
+        $pattern = explode(':', $rule, 2)[1] ?? '';
+
+        return $pattern !== '' && @preg_match($pattern, '') !== false;
+    }
+
+    /**
+     * A rule's name the way Laravel's validator resolves it ("EXISTS:a",
+     * "ex_ists:a" and "exists:a" all run validateExists), lower-cased.
+     */
+    public static function ruleName(string $rule): string
+    {
+        $name = Str::studly(trim(explode(':', $rule, 2)[0]));
+
+        return strtolower(match ($name) {
+            'Int' => 'Integer',
+            'Bool' => 'Boolean',
+            default => $name,
+        });
     }
 }

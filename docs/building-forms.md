@@ -92,7 +92,7 @@ Three layers, all optional, in the **Validation** section under the field's sett
 
 - **Validation** — rules picked from a list that fits the type: minimum, maximum, between, pattern, letters only, starts with, one of, email, URL, whole number, greater than, after, before, file types, maximum size… Each takes a value where it needs one.
 - **Custom error message** — one message shown instead of the default for every rule of the field.
-- **Extra validation rules** — any Laravel rule, one per tag, such as `max:100`, `starts_with:+`, `regex:/^[A-Z]/`.
+- **Extra validation rules** — Laravel rules, one per tag, such as `max:100`, `starts_with:+`, `regex:/^[A-Z]/`. With `tenancy.enabled`, only rules that look at the value itself are allowed: never `exists`, `unique` or another rule that queries your database, since a visitor could use the form to check what your tables hold. `validation.allowed_rules` sets the list. A pattern that isn't a valid regular expression is refused.
 
 Required and the rules run on the server in every renderer; the Livewire renderer also validates in place.
 

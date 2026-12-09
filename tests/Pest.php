@@ -8,7 +8,7 @@ use Packstub\FormBuilder\Tests\Fixtures\Team;
 use Packstub\FormBuilder\Tests\Fixtures\User;
 use Packstub\FormBuilder\Tests\TestCase;
 
-pest()->extend(TestCase::class)->in('Feature');
+pest()->extend(TestCase::class)->in('Feature', 'Security');
 
 pest()->beforeEach(function (): void {
     RecordingSink::$received = [];

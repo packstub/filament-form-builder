@@ -435,6 +435,21 @@ class FieldBlocks
             ->label(__('packstub-form-builder::form-builder.editor.rules'))
             ->helperText(__('packstub-form-builder::form-builder.editor.rules_hint'))
             ->placeholder('max:100')
+            ->nestedRecursiveRules([
+                fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! is_string($value)) {
+                        return;
+                    }
+
+                    foreach (in_array(ValidationRules::ruleName($value), ['regex', 'notregex'], true) ? [$value] : explode('|', $value) as $rule) {
+                        if (! ValidationRules::hasValidPattern(trim($rule))) {
+                            $fail(__('packstub-form-builder::form-builder.editor.rule_invalid_pattern', ['rule' => $value]));
+                        } elseif (! ValidationRules::allowsExtra(trim($rule))) {
+                            $fail(__('packstub-form-builder::form-builder.editor.rule_not_allowed', ['rule' => trim($rule)]));
+                        }
+                    }
+                },
+            ])
             ->default([]);
 
         return $schema;

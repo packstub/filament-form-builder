@@ -40,6 +40,7 @@ php artisan vendor:publish --tag=packstub-form-builder-config
 | `captcha.default` | `null` | Provider for forms that pick none: `turnstile`, `hcaptcha`, `recaptcha` |
 | `captcha.{provider}.site_key`, `secret` | env | The keys; `captcha.recaptcha.min_score` (`0.5`) for v3 |
 | `notifications.from_email`, `from_name` | env | Defaults for the emails a form sends |
+| `validation.allowed_rules` | `null` | The rule names a form editor may type as extra validation rules (`['max', 'regex']`); others are refused in the editor and skipped on submit. `null` allows every rule, except with `tenancy.enabled`, where only rules on the value itself are allowed (no `exists`, `unique`); `true` allows all |
 | `notifications.custom_from` | `null` | Let a form set its own sender address; `null` is on, except with `tenancy.enabled` |
 | `webhooks.queue` | `true` | Queue deliveries |
 | `webhooks.attempts` | `3` | Tries per delivery |
