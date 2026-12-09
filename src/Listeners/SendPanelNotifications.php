@@ -66,7 +66,8 @@ class SendPanelNotifications
 
         $notification = Notification::make()
             ->title(__('packstub-form-builder::form-builder.notifications.title', ['form' => $event->form->name]))
-            ->body($event->submission->summary())
+            // Visitor text: Filament renders the body as HTML.
+            ->body(e($event->submission->summary()))
             ->icon('heroicon-o-inbox-arrow-down');
 
         if ($url !== null) {

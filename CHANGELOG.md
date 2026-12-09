@@ -15,6 +15,7 @@ All notable changes to `packstub/filament-form-builder` are documented here.
 - Security: the confirmation to the visitor could be used to send spam or phishing from your mailer to any address; it is now limited per address and per form, keeps links out of the subject, and is off with tenancy
 - Security: a form's brand colour could carry CSS that covered the page; only a hex colour is accepted and printed now
 - Security: an imported form could give a consent field a `javascript:` link, and a text area's rows could add HTML to the script embed; links must now be web or mail addresses and rows a number
+- Security: a visitor's answer could put HTML in the panel notification and live links or formatting in Discord and Teams messages; both now show it as typed
 - Fixed: when the mailer failed, a form that doesn't store submissions lost the submission before the sinks got it; sinks now run first, and a failing email, notification, webhook or chat message is reported without stopping the rest
 - Fixed: on a form that doesn't store submissions, maximum submissions, one per person and a share link's maximum were never reached; such a form now keeps a receipt (no answers) of each submission, which the limits count
 - Fixed: `form-builder:prune` deleted the uploads of a form that doesn't store submissions although a sink still pointed at them; files a receipt lists are now kept
