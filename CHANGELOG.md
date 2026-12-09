@@ -4,7 +4,7 @@ All notable changes to `packstub/filament-form-builder` are documented here.
 
 ## 1.6.0 — 2026-12-09
 
-A security release. Please update: every version up to 1.5.0 is affected, most of all in a panel with tenancy, where the people who build forms are your customers.
+A security release. Please update: every version up to 1.5.0 is affected, most of all in a panel with tenancy, where the people who build forms are your customers. Thanks to @gek1980 for the report.
 
 **Upgrading:** with `tenancy.enabled`, a field's extra validation rules may only check the value itself; rules such as `exists` and `unique` are skipped, in forms saved earlier too. Set `validation.allowed_rules` to `true` to allow every rule again.
 
