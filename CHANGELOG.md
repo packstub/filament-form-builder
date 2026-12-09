@@ -25,6 +25,8 @@ All notable changes to `packstub/filament-form-builder` are documented here.
 - Fixed: the rate limit was shared by every form, so wrong passwords on one form blocked a visitor from all of them; it now counts per form, apart for submits and passwords
 - Fixed: a signed link to a private form stopped working after one wrong password
 - Fixed: a revoked or expired share link still showed the success message when its URL carried one; it answers 403 now
+- Fixed: a slug such as `contact_us` passed the editor's check and then failed as `contact-us` with a server error, and so did a new form named like an existing one; the editor now checks the slug as saved, and a slug made from the name gets a free suffix
+- Fixed: `FormBuilder::find('123')` took an all-digit slug as an id; a slug now wins
 - Fixed: an extra rule with an invalid pattern gave a server error on the form's page; the editor now refuses it
 - Fixed: on Filament 5.12, creating a new form gave a server error
 

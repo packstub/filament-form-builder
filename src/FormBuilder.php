@@ -483,9 +483,13 @@ class FormBuilder
 
         $model = static::formModel();
 
-        return is_int($form) || ctype_digit((string) $form)
-            ? $model::query()->find($form)
-            : $model::query()->where('slug', $form)->first();
+        if (is_int($form)) {
+            return $model::query()->find($form);
+        }
+
+        // A slug may be all digits: it wins over an id ("12" from a Blade attribute).
+        return $model::query()->where('slug', $form)->first()
+            ?? (ctype_digit($form) ? $model::query()->find($form) : null);
     }
 
     /**

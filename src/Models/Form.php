@@ -64,8 +64,19 @@ class Form extends Model
     protected static function booted(): void
     {
         static::saving(function (self $form): void {
-            // A name without a letter or digit to slug ("!!!") gets a random slug.
+            // A name without a letter or digit to slug ("!!!") gets a random slug;
+            // a slug made from the name gets a suffix when it is taken.
+            $derived = blank($form->slug);
             $form->slug = Str::slug($form->slug ?: $form->name) ?: 'form-'.Str::lower(Str::random(8));
+
+            if ($derived) {
+                $base = $form->slug;
+                $suffix = 2;
+
+                while ($form->newQueryWithoutScopes()->where('slug', $form->slug)->when($form->exists, fn (Builder $query) => $query->whereKeyNot($form->getKey()))->exists()) {
+                    $form->slug = $base.'-'.$suffix++;
+                }
+            }
             $form->fields = static::normalizeFieldDefinitions($form->fields ?? []);
             $form->resolvedSections = null;
         });

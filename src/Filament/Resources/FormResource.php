@@ -200,7 +200,15 @@ class FormResource extends Resource
                         ->helperText(__('packstub-form-builder::form-builder.fields.slug_hint'))
                         ->maxLength(255)
                         ->alphaDash()
-                        ->unique(ignoreRecord: true),
+                        // Checked as it will be saved: "contact_us" is stored as "contact-us".
+                        ->rule(fn (?Model $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
+                            $slug = Str::slug((string) $value);
+                            $query = FormBuilder::formModel()::query()->withoutGlobalScopes()->where('slug', $slug);
+
+                            if ($slug !== '' && ($record === null ? $query : $query->whereKeyNot($record->getKey()))->exists()) {
+                                $fail(__('validation.unique', ['attribute' => __('packstub-form-builder::form-builder.fields.slug')]));
+                            }
+                        }),
                     Textarea::make('description')
                         ->label(__('packstub-form-builder::form-builder.fields.description'))
                         ->rows(2)
