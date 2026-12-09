@@ -4,13 +4,15 @@ All notable changes to `packstub/filament-form-builder` are documented here.
 
 ## Unreleased
 
+A security release. Please update: every version up to 1.5.0 is affected, most of all in a panel with tenancy, where the people who build forms are your customers.
+
 **Upgrading:** with `tenancy.enabled`, a field's extra validation rules may only check the value itself; rules such as `exists` and `unique` are skipped, in forms saved earlier too. Set `validation.allowed_rules` to `true` to allow every rule again.
 
 **Upgrading:** with `tenancy.enabled`, forms no longer send a confirmation to the visitor; set `notifications.autoresponder` to `true` to keep it. Every form now sends one confirmation per address an hour and 500 a day (`notifications.autoresponder_per_address`, `autoresponder_per_form`).
 
 **Upgrading:** run `php artisan vendor:publish --tag=packstub-form-builder-migrations` and `php artisan migrate` (a receipts table for forms that don't store submissions). Uploads of such forms from before the update have no receipt: if a sink still points at them, set `uploads.orphan_days` to `0` until you have copied them.
 
-- Security: a form editor could add `exists` or `unique` rules, so a visitor could use a public form to check what any table held, across workspaces; with tenancy, extra rules are now limited to rules on the value itself (`validation.allowed_rules`), affecting every version up to 1.5.0
+- Security: a form editor could add `exists` or `unique` rules, so a visitor could use a public form to check what any table held, across workspaces; with tenancy, extra rules are now limited to rules on the value itself (`validation.allowed_rules`)
 - Security: a visitor's Rich text answer could keep an event handler, a `javascript:` link or a style, which ran when staff opened the submission in the panel; answers are now cleaned by an HTML sanitizer when stored and again when shown, so answers stored earlier are safe too
 - Security: the confirmation to the visitor could be used to send spam or phishing from your mailer to any address; it is now limited per address and per form, keeps links out of the subject, and is off with tenancy
 - Security: a form's brand colour could carry CSS that covered the page; only a hex colour is accepted and printed now
