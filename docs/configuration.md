@@ -42,6 +42,8 @@ php artisan vendor:publish --tag=packstub-form-builder-config
 | `notifications.from_email`, `from_name` | env | Defaults for the emails a form sends |
 | `validation.allowed_rules` | `null` | The rule names a form editor may type as extra validation rules (`['max', 'regex']`); others are refused in the editor and skipped on submit. `null` allows every rule, except with `tenancy.enabled`, where only rules on the value itself are allowed (no `exists`, `unique`); `true` allows all |
 | `notifications.custom_from` | `null` | Let a form set its own sender address; `null` is on, except with `tenancy.enabled` |
+| `notifications.autoresponder` | `null` | Let a form send a confirmation to the visitor; `null` is on, except with `tenancy.enabled` |
+| `notifications.autoresponder_per_address`, `notifications.autoresponder_per_form` | `'1,60'`, `'500,1440'` | The most confirmations per address and form, and per form, as `attempts,minutes`; `null` is no limit |
 | `webhooks.queue` | `true` | Queue deliveries |
 | `webhooks.attempts` | `3` | Tries per delivery |
 | `webhooks.timeout` | `15` | Seconds per request |

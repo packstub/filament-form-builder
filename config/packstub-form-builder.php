@@ -267,7 +267,12 @@ return [
     | "from" of your app. "custom_from" lets a form set its own sender
     | address; null means on, except with "tenancy.enabled", where the
     | people who build forms must not send as any address on your mailer
-    | (the sender name stays theirs to set).
+    | (the sender name stays theirs to set). "autoresponder" lets a form send
+    | a confirmation to the visitor; null means on, except with tenancy,
+    | where your customers would send from your mailer to any address a
+    | visitor types. "autoresponder_per_address" and
+    | "autoresponder_per_form" cap those emails ("attempts,minutes": one per
+    | address and form an hour, 500 per form a day; null: no limit).
     |
     */
 
@@ -275,6 +280,9 @@ return [
         'from_email' => env('FORM_BUILDER_FROM_EMAIL'),
         'from_name' => env('FORM_BUILDER_FROM_NAME'),
         'custom_from' => null,
+        'autoresponder' => null,
+        'autoresponder_per_address' => '1,60',
+        'autoresponder_per_form' => '500,1440',
     ],
 
     /*

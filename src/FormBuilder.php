@@ -227,6 +227,19 @@ class FormBuilder
     }
 
     /**
+     * Whether forms may send a confirmation email to the visitor (config
+     * "notifications.autoresponder"), or when it is null (the default),
+     * only outside tenancy: it goes to an address the visitor types, from
+     * your mailer, with a text your customer wrote.
+     */
+    public static function allowsAutoresponder(): bool
+    {
+        $allowed = config('packstub-form-builder.notifications.autoresponder');
+
+        return $allowed === null ? static::tenantColumn() === null : (bool) $allowed;
+    }
+
+    /**
      * Whether forms may carry their own JavaScript: config
      * "frontend.custom_js", or when it is null (the default), only outside
      * tenancy, where the people who build forms are the site's own.

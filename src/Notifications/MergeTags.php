@@ -2,6 +2,7 @@
 
 namespace Packstub\FormBuilder\Notifications;
 
+use Illuminate\Support\Str;
 use Packstub\FormBuilder\Models\FormSubmission;
 
 /**
@@ -36,15 +37,24 @@ final class MergeTags
     /**
      * The text with its tags filled in. With $markdown (a Markdown mail
      * body), every value is escaped first, so what a visitor typed shows
-     * as typed and never becomes HTML, a link or formatting.
+     * as typed and never becomes HTML, a link or formatting. With $subject
+     * (a subject sent to the visitor's address), submitted values lose
+     * anything that looks like a link and are cut short, so a subject
+     * can't carry a line a visitor wrote to someone else.
      */
-    public static function render(?string $text, FormSubmission $submission, bool $markdown = false): string
+    public static function render(?string $text, FormSubmission $submission, bool $markdown = false, bool $subject = false): string
     {
         if ($text === null || $text === '') {
             return '';
         }
 
         $tags = self::for($submission);
+
+        if ($subject) {
+            foreach (array_keys($submission->formatted()) as $key) {
+                $tags[$key] = self::subjectValue($tags[$key]);
+            }
+        }
 
         if ($markdown) {
             $tags = array_map(self::markdown(...), $tags);
@@ -69,5 +79,19 @@ final class MergeTags
         $value = (string) preg_replace('/([\\\\`*_\[\]|~])/', '\\\\$1', $value);
 
         return e($value);
+    }
+
+    /**
+     * A submitted value for a subject: one line, without URLs, web
+     * addresses or domain names, at most 40 characters.
+     */
+    public static function subjectValue(string $value): string
+    {
+        $value = preg_replace('/\s+/u', ' ', $value) ?? '';
+        $value = preg_replace('~\b(?:[a-z][a-z0-9+.-]*://|www\.)\S*~iu', '', $value) ?? '';
+        $value = preg_replace('~\b[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}\b(?:[/?#]\S*)?~u', '', $value) ?? '';
+        $value = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
+
+        return Str::limit($value, 40, '…');
     }
 }

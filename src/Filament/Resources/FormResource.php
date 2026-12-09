@@ -384,6 +384,7 @@ class FormResource extends Resource
                         ->nestedRecursiveRules(['email']),
                 ]),
             Section::make(__('packstub-form-builder::form-builder.sections.autoresponder'))
+                ->visible(fn (): bool => FormBuilder::allowsAutoresponder())
                 ->columns(2)
                 ->collapsed(fn (?Model $record): bool => ! (bool) $record?->setting('autoresponder', false))
                 ->schema([

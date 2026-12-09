@@ -18,6 +18,14 @@ Addresses in **Notify by email** each get one email per submission, listing the 
 
 Turn on **Send a confirmation to the visitor**, pick the email field (or let the first email field with a value be used) and write the subject and the message. The message is Markdown and takes the same tags as `{{ field_key }}` or `{field_key}`; the submitted values can be appended as a table.
 
+The confirmation goes to whatever address the visitor types, so a few limits keep it from being used to send mail to other people:
+
+- Each address gets one confirmation per form an hour (`notifications.autoresponder_per_address`), and a form sends at most 500 a day (`notifications.autoresponder_per_form`).
+- In the subject, the submitted values lose links and domain names and are cut to 40 characters.
+- With `tenancy.enabled` the confirmation is off and leaves the editor; set `notifications.autoresponder` to `true` to offer it.
+
+Turn on a captcha on forms that send a confirmation.
+
 ## In the panel
 
 Pick users under **Notify in the panel** and each gets a Filament database notification with a *View* link for every submission. The app needs Filament's [database notifications](https://filamentphp.com/docs/notifications/database-notifications) set up (the `notifications` table and the panel's `databaseNotifications()`).
