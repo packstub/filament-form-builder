@@ -585,6 +585,8 @@ class FormResource extends Resource
                 ->schema([
                     ColorPicker::make('settings.brand_color')
                         ->label(__('packstub-form-builder::form-builder.fields.brand_color'))
+                        ->hex()
+                        ->regex('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i')
                         ->columnSpanFull(),
                     Textarea::make('settings.custom_css')
                         ->label(__('packstub-form-builder::form-builder.fields.custom_css'))

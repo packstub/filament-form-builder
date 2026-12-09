@@ -722,9 +722,15 @@ class Form extends Model
         return $this->setting('page_logo');
     }
 
+    /**
+     * The brand colour as a hex colour (#abc, #aabbcc), or null: it is
+     * printed into a style attribute, where anything else could add rules.
+     */
     public function brandColor(): ?string
     {
-        return $this->setting('brand_color');
+        $color = $this->setting('brand_color');
+
+        return is_string($color) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', trim($color)) ? trim($color) : null;
     }
 
     public function prefillsFromQuery(): bool
