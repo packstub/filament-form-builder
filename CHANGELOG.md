@@ -2,7 +2,7 @@
 
 All notable changes to `packstub/filament-form-builder` are documented here.
 
-## Unreleased
+## 1.6.0 — 2026-12-09
 
 A security release. Please update: every version up to 1.5.0 is affected, most of all in a panel with tenancy, where the people who build forms are your customers.
 
