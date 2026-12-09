@@ -13,10 +13,16 @@ use Packstub\FormBuilder\Models\FormSubmission;
  * Where the file upload field keeps files: a directory per form on the
  * uploads disk, a random name per file with the original one kept after a
  * separator, so a download can carry it back.
+ *
+ * With a database per tenant, form ids repeat from one tenant to the next:
+ * when the uploads disk is shared by the tenants, each tenant's forms go
+ * under "tenants/{tenant key}" (see tenantKey()).
  */
 final class Uploads
 {
     public const SEPARATOR = '__';
+
+    public const TENANTS = 'tenants';
 
     public static function disk(): string
     {
@@ -25,7 +31,74 @@ final class Uploads
 
     public static function directory(Form $form): string
     {
-        return trim((string) config('packstub-form-builder.uploads.directory', 'form-builder'), '/').'/'.$form->getKey();
+        return self::root().'/'.$form->getKey();
+    }
+
+    /**
+     * The directory that holds the forms' directories: config
+     * "uploads.directory", followed by "tenants/{key}" for a tenant whose
+     * uploads would otherwise share the disk with other tenants.
+     */
+    public static function root(): string
+    {
+        $key = self::tenantKey();
+
+        return self::configuredRoot().($key !== null ? '/'.self::TENANTS.'/'.$key : '');
+    }
+
+    /**
+     * Config "uploads.directory", trimmed.
+     */
+    public static function configuredRoot(): string
+    {
+        return trim((string) config('packstub-form-builder.uploads.directory', 'form-builder'), '/');
+    }
+
+    /**
+     * The tenant directory segment, or null. Config "uploads.per_tenant":
+     * false never adds one; true adds one whenever a tenant of
+     * stancl/tenancy (Filament Tenancy) is initialized; null (the default)
+     * only when that tenant's filesystem bootstrapper leaves the uploads
+     * disk shared (it is off, or the disk is not one it suffixes).
+     */
+    public static function tenantKey(): ?string
+    {
+        $setting = config('packstub-form-builder.uploads.per_tenant');
+
+        if ($setting === false) {
+            return null;
+        }
+
+        $class = 'Stancl\\Tenancy\\Tenancy';
+
+        if (! class_exists($class) || ! app()->bound($class)) {
+            return null;
+        }
+
+        $tenancy = app($class);
+        $tenant = ($tenancy->initialized ?? false) ? ($tenancy->tenant ?? null) : null;
+
+        if (! is_object($tenant) || ! method_exists($tenant, 'getTenantKey')) {
+            return null;
+        }
+
+        if ($setting === null && self::diskIsPerTenant()) {
+            return null;
+        }
+
+        $key = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $tenant->getTenantKey());
+
+        return $key === '' || $key === null ? null : $key;
+    }
+
+    /**
+     * Whether stancl's filesystem bootstrapper gives each tenant its own
+     * root on the uploads disk.
+     */
+    protected static function diskIsPerTenant(): bool
+    {
+        return in_array('Stancl\\Tenancy\\Bootstrappers\\FilesystemTenancyBootstrapper', (array) config('tenancy.bootstrappers', []), true)
+            && in_array(self::disk(), (array) config('tenancy.filesystem.disks', []), true);
     }
 
     /**
@@ -100,11 +173,18 @@ final class Uploads
      */
     public static function owns(Form $form, string $path): bool
     {
+        return self::within(self::directory($form), $path);
+    }
+
+    /**
+     * Whether a path is a file directly in a directory, with nothing that
+     * could step out of it.
+     */
+    protected static function within(string $directory, string $path): bool
+    {
         if ($path === '' || str_contains($path, '..') || str_contains($path, '\\') || str_contains($path, "\0")) {
             return false;
         }
-
-        $directory = self::directory($form);
 
         return str_starts_with($path, $directory.'/') && ! str_contains(substr($path, strlen($directory) + 1), '/');
     }
@@ -112,6 +192,9 @@ final class Uploads
     /**
      * The stored paths of a submission's file field that belong to its form
      * (see owns()); download links, attachments and deletion use these only.
+     * Under a tenant directory, a file stored before it existed (directly
+     * under "uploads.directory") still counts: it was checked against the
+     * form when submitted.
      *
      * @return array<int, string>
      */
@@ -123,7 +206,12 @@ final class Uploads
             return [];
         }
 
-        return array_values(array_filter(self::files($submission->value($field)), fn (string $path): bool => self::owns($form, $path)));
+        $legacy = self::tenantKey() !== null ? self::configuredRoot().'/'.$form->getKey() : null;
+
+        return array_values(array_filter(
+            self::files($submission->value($field)),
+            fn (string $path): bool => self::owns($form, $path) || ($legacy !== null && self::within($legacy, $path)),
+        ));
     }
 
     /**

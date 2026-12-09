@@ -29,6 +29,7 @@ php artisan vendor:publish --tag=packstub-form-builder-config
 | `uploads.max_kb` | `10240` | Default size limit of an upload |
 | `uploads.attach_max_kb` | `10240` | What the team email attaches at most, in total |
 | `uploads.orphan_days` | `7` | `form-builder:prune` deletes uploads no submission or receipt holds once they are this old (0 keeps them) |
+| `uploads.per_tenant` | `null` | With a database per tenant, put each tenant's uploads under `tenants/{tenant key}`: `null` when stancl's filesystem bootstrapper doesn't already separate the disk, `true` always, `false` never |
 | `uploads.link_minutes` | `1440` | How long a download link from the panel stays valid; `null` never expires |
 | `spam.honeypot` | `true` | Honeypot default (per form in the panel) |
 | `spam.honeypot_field` | `_fb_website` | Name of the honeypot input |

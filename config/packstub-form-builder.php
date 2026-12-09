@@ -187,7 +187,12 @@ return [
     | is the default size limit; "attach_max_kb" caps what the notification
     | email attaches. `form-builder:prune` deletes uploads no submission
     | or receipt holds (a post that failed validation) once they are
-    | "orphan_days" old (0 keeps them).
+    | "orphan_days" old (0 keeps them). With a database per tenant (Filament
+    | Tenancy), form ids repeat between tenants: "per_tenant" puts each
+    | tenant's forms under "{directory}/tenants/{tenant key}". null (the
+    | default) does it only when stancl's filesystem bootstrapper does not
+    | already give each tenant its own root on the disk; true always, false
+    | never.
     |
     */
 
@@ -198,6 +203,7 @@ return [
         'attach_max_kb' => 10240,
         'link_minutes' => 1440,
         'orphan_days' => 7,
+        'per_tenant' => null,
     ],
 
     /*

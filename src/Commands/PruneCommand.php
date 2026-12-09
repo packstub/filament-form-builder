@@ -139,18 +139,23 @@ class PruneCommand extends Command
     /**
      * Delete the uploads directories of forms that no longer exist (deleted
      * by a query or by the database, without the model event that takes
-     * them along). Returns the number of files deleted.
+     * them along). Returns the number of files deleted. Only the current
+     * tenant's directories: "tenants/" holds other tenants' forms.
      */
     protected function pruneDeletedForms(bool $dry): int
     {
         $disk = Storage::disk(Uploads::disk());
-        $root = trim((string) config('packstub-form-builder.uploads.directory', 'form-builder'), '/');
+        $root = Uploads::root();
         $model = FormBuilder::formModel();
         $numeric = (new $model)->getKeyType() === 'int';
         $count = 0;
 
         foreach ($disk->directories($root) as $directory) {
             $key = basename($directory);
+
+            if ($key === Uploads::TENANTS && $root === Uploads::configuredRoot()) {
+                continue;
+            }
 
             if (($numeric && ! ctype_digit($key)) || $model::query()->withoutGlobalScopes()->whereKey($key)->exists()) {
                 continue;

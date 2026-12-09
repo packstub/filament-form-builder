@@ -285,7 +285,7 @@ class FileField extends FieldType
 
         $upload = FileUpload::make($field->key)
             ->disk(Uploads::disk())
-            ->directory($form === null ? trim((string) config('packstub-form-builder.uploads.directory', 'form-builder'), '/') : Uploads::directory($form))
+            ->directory($form === null ? Uploads::root() : Uploads::directory($form))
             ->visibility('private')
             ->maxSize($this->maxKb($field))
             ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file): string => (string) Str::ulid().Uploads::SEPARATOR.Str::limit(Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'file', 60, '').'.'.strtolower($file->getClientOriginalExtension() ?: 'bin'))

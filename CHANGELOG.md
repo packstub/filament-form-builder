@@ -26,6 +26,7 @@ A security release. Please update: every version up to 1.5.0 is affected, most o
 - Fixed: on a form that doesn't store submissions, maximum submissions, one per person and a share link's maximum were never reached; such a form now keeps a receipt (no answers) of each submission, which the limits count
 - Fixed: `form-builder:prune` deleted the uploads of a form that doesn't store submissions although a sink still pointed at them; files a receipt lists are now kept
 - Fixed: a consent box or checkbox could start ticked from the page URL (`?terms=1`) or an imported default, which is not valid consent; checkboxes, toggles and consent fields now always start unticked
+- Security: with a database per tenant and an uploads disk the tenants share, two tenants' forms with the same id shared a directory, so deleting a form or `form-builder:prune` could delete the other tenant's files; each tenant's uploads now go under `tenants/{tenant key}` (`uploads.per_tenant`)
 - Fixed: deleting a form left its uploaded files on the disk; they now go with the form, and `form-builder:prune` removes the directories of forms deleted some other way
 - Fixed: the rate limit was shared by every form, so wrong passwords on one form blocked a visitor from all of them; it now counts per form, apart for submits and passwords
 - Fixed: a signed link to a private form stopped working after one wrong password

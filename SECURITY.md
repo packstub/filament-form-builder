@@ -42,7 +42,7 @@ Out of scope: vulnerabilities in Laravel, Filament or Livewire themselves (repor
 
 When your customers build forms (`tenancy.enabled`), the defaults already keep their reach small: no custom CSS or JavaScript, no sender address of their own, no confirmation emails, webhooks to public addresses only, and extra validation rules that look at the value only. Turn any of these back on (`frontend.custom_css`, `frontend.custom_js`, `notifications.custom_from`, `notifications.autoresponder`, `webhooks.private_networks`, `validation.allowed_rules`) only if you trust everyone who can edit a form.
 
-- **A database per tenant** (Filament Tenancy): form ids repeat from one tenant to the next, so give each tenant its own `uploads.directory` or disk when you initialise the tenant. A shared directory mixes their files.
+- **A database per tenant** (Filament Tenancy): form ids repeat from one tenant to the next. Keep stancl's `FilesystemTenancyBootstrapper` on for the uploads disk, or leave `uploads.per_tenant` at its default, which then puts each tenant's uploads under `tenants/{tenant key}`. Never set it to `false` with a disk the tenants share.
 - **Uploads** stay on a private disk (`local` by default). Never point `uploads.disk` at a public one.
 - **Hidden fields** come from the browser like any other input. Set prices, user ids and anything your code trusts in a sink or a `SubmissionReceived` listener, never from a hidden field.
 - **Spam and mail**: turn on a captcha on public forms that send a confirmation to the visitor, and schedule `form-builder:prune` daily.
