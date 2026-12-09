@@ -611,7 +611,9 @@ class FormResource extends Resource
         $snippet = fn (string $name, string $label, \Closure $state, ?string $hint = null): TextEntry => TextEntry::make($name)
             ->label($label)
             ->helperText($hint)
-            ->state($state)
+            // No record on the create page, where Filament 5.12 still evaluates
+            // the hidden Embed tab's entries.
+            ->state(fn (?Form $record): string => $record === null ? '' : $state($record))
             ->copyable()
             ->copyableState(fn (string $state): string => $state)
             ->copyMessage(__('packstub-form-builder::form-builder.embed.copied'))
@@ -629,11 +631,11 @@ class FormResource extends Resource
                     $snippet('embed_blade', __('packstub-form-builder::form-builder.embed.blade'), fn (Form $record): string => '<x-form-builder::form form="'.$record->slug.'" />', __('packstub-form-builder::form-builder.embed.blade_hint')),
                     $snippet('embed_livewire', __('packstub-form-builder::form-builder.embed.livewire'), fn (Form $record): string => '<livewire:form-builder form="'.$record->slug.'" />', __('packstub-form-builder::form-builder.embed.livewire_hint')),
                     $snippet('embed_page', __('packstub-form-builder::form-builder.embed.page'), fn (Form $record): string => $record->pageUrl() ?? '—')
-                        ->hidden(fn (Form $record): bool => $record->pageUrl() === null),
+                        ->hidden(fn (?Form $record): bool => $record?->pageUrl() === null),
                     $snippet('embed_iframe', __('packstub-form-builder::form-builder.embed.iframe'), fn (Form $record): string => static::iframeSnippet($record), __('packstub-form-builder::form-builder.embed.iframe_hint'))
-                        ->hidden(fn (Form $record): bool => $record->pageUrl() === null),
+                        ->hidden(fn (?Form $record): bool => $record?->pageUrl() === null),
                     $snippet('embed_script', __('packstub-form-builder::form-builder.embed.script'), fn (Form $record): string => '<div data-form-builder="'.$record->slug.'"></div>'.PHP_EOL.'<script src="'.$record->embedScriptUrl().'" async></script>', __('packstub-form-builder::form-builder.embed.script_hint'))
-                        ->hidden(fn (Form $record): bool => $record->embedScriptUrl() === null),
+                        ->hidden(fn (?Form $record): bool => $record?->embedScriptUrl() === null),
                     $snippet('embed_json', __('packstub-form-builder::form-builder.embed.json'), fn (Form $record): string => 'GET '.$record->definitionUrl().PHP_EOL.'POST '.$record->submitUrl(), __('packstub-form-builder::form-builder.embed.json_hint')),
                 ]),
         ];
