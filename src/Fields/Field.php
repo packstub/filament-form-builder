@@ -78,7 +78,7 @@ final class Field
             hint: self::nullableString($data['hint'] ?? null),
             required: $type->isInput() && (bool) ($data['required'] ?? false),
             default: $type->prefillable() ? ($data['default'] ?? null) : null,
-            options: array_diff_key($data, array_flip(self::RESERVED)),
+            options: self::normalizeOptions(array_diff_key($data, array_flip(self::RESERVED))),
             rules: self::normalizeRules($data['rules'] ?? []),
             width: self::normalizeWidth($data['width'] ?? null),
             data: $data,
@@ -390,6 +390,28 @@ final class Field
             fn ($rule): string => is_string($rule) ? trim($rule) : '',
             $rules,
         )));
+    }
+
+    /**
+     * A link a field shows (a consent's "link_url") only as an http, https
+     * or mailto address or a path on this site: an imported form could
+     * carry any scheme, and every renderer prints it as an href.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    private static function normalizeOptions(array $options): array
+    {
+        if (array_key_exists('link_url', $options)) {
+            $url = is_string($options['link_url']) ? trim($options['link_url']) : '';
+            $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+            $safe = in_array($scheme, ['http', 'https', 'mailto'], true)
+                || ($scheme === '' && str_starts_with($url, '/') && ! str_starts_with($url, '//') && ! str_contains($url, ':'));
+
+            $options['link_url'] = $safe ? $url : null;
+        }
+
+        return $options;
     }
 
     /**

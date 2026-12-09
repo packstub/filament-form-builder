@@ -28,7 +28,7 @@
         var opts = field.options || {};
         switch (field.type) {
             case 'textarea': case 'richtext':
-                return '<textarea class="fb-input fb-textarea"' + attrs + ' rows="' + (opts.rows || 4) + '">' + esc(value) + '</textarea>';
+                return '<textarea class="fb-input fb-textarea"' + attrs + ' rows="' + (parseInt(opts.rows, 10) || 4) + '">' + esc(value) + '</textarea>';
             case 'select': case 'country':
                 return '<select class="fb-input fb-select"' + attrs + '><option value="">' + esc(field.placeholder || config.strings.select_placeholder) + '</option>' + keys.map(function (k) { return '<option value="' + esc(k) + '"' + (String(value) === k ? ' selected' : '') + '>' + esc(choices[k]) + '</option>'; }).join('') + '</select>';
             case 'multiselect':
