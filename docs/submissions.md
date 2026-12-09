@@ -40,7 +40,7 @@ Schedule `form-builder:prune` daily:
 Schedule::command('form-builder:prune')->daily();
 ```
 
-It deletes submissions (and their files) older than the form's **Keep submissions for** or `submissions.retention_days` (0 keeps everything), strips the IP address and user agent from those older than `submissions.anonymize_after_days`, and drops webhook deliveries older than `webhooks.keep_days`. `--dry-run` reports without deleting.
+It deletes submissions (and their files) older than the form's **Keep submissions for** or `submissions.retention_days` (0 keeps everything), strips the IP address and user agent from those older than `submissions.anonymize_after_days`, drops webhook deliveries older than `webhooks.keep_days`, and deletes uploads no submission or receipt holds once they are `uploads.orphan_days` old. Receipts follow the same retention as submissions; their files go with them. `--dry-run` reports without deleting.
 
 ## Notifications and webhooks
 
@@ -66,6 +66,8 @@ class PushToCrm implements SubmissionSink
 ```
 
 Register sinks in the config (`sinks`) or at runtime (`FormBuilder::sink(PushToCrm::class)`). When the form does not store submissions, the sink receives an unsaved model with the form relation loaded. `$submission->toPayload()` gives the same array the webhook posts.
+
+A form that doesn't store submissions still keeps a receipt of each one: no answers, only the share link, the user, the visitor's fingerprint and the paths of the uploaded files. Its limits (maximum submissions, one per person, a share link's maximum) count the receipts, and `form-builder:prune` keeps the files they list, since a sink was handed those paths.
 
 Sinks run first, before the emails, panel notifications, webhook and chat messages. A failure in one of those is reported to your exception handler and doesn't stop the others or the visitor's success page; a failing sink still fails the submission, since it may hold the only copy.
 

@@ -38,6 +38,10 @@ class PruneCommand extends Command
                 continue;
             }
 
+            // Receipts go with the same retention; their files are then
+            // unused and go with the orphans.
+            $dry || $form->receipts()->where('created_at', '<', now()->subDays($days))->delete();
+
             $query = $form->submissions()->where('created_at', '<', now()->subDays($days));
 
             if ($dry) {
@@ -78,7 +82,7 @@ class PruneCommand extends Command
 
     /**
      * Delete the files in each form's uploads directory that no submission
-     * of the form holds and that are older than "uploads.orphan_days".
+     * or receipt of the form holds and that are older than "uploads.orphan_days".
      */
     protected function pruneOrphanUploads(bool $dry): int
     {
@@ -110,6 +114,12 @@ class PruneCommand extends Command
                             $held[$path] = true;
                         }
                     }
+                }
+            }
+
+            foreach ($form->receipts()->whereNotNull('files')->cursor() as $receipt) {
+                foreach ($receipt->files ?? [] as $path) {
+                    $held[$path] = true;
                 }
             }
 

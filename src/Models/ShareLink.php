@@ -80,6 +80,11 @@ class ShareLink extends Model
         return $this->hasMany(FormBuilder::submissionModel(), 'share_link_id');
     }
 
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(SubmissionReceipt::class, 'share_link_id');
+    }
+
     /**
      * active, expired, revoked or full.
      */
@@ -88,7 +93,7 @@ class ShareLink extends Model
         return match (true) {
             $this->revoked_at !== null => self::REVOKED,
             $this->expires_at !== null && $this->expires_at->isPast() => self::EXPIRED,
-            $this->max_submissions !== null && $this->submissions()->count() >= $this->max_submissions => self::FULL,
+            $this->max_submissions !== null && $this->submissions()->count() + $this->receipts()->count() >= $this->max_submissions => self::FULL,
             default => self::ACTIVE,
         };
     }

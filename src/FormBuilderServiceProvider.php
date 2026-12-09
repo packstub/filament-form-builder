@@ -49,7 +49,7 @@ class FormBuilderServiceProvider extends PackageServiceProvider
             ->hasViews(static::$name)
             ->hasTranslations()
             ->hasCommand(PruneCommand::class)
-            ->hasMigrations(['create_form_builder_tables', 'add_logic_and_webhooks_to_form_builder_tables', 'add_share_links_and_owner_to_form_builder_tables'])
+            ->hasMigrations(['create_form_builder_tables', 'add_logic_and_webhooks_to_form_builder_tables', 'add_share_links_and_owner_to_form_builder_tables', 'add_receipts_to_form_builder_tables'])
             ->hasInstallCommand(function (InstallCommand $command): void {
                 $command
                     ->publishConfigFile()

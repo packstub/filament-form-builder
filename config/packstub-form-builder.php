@@ -23,6 +23,7 @@ return [
         'submissions' => 'form_builder_submissions',
         'webhook_deliveries' => 'form_builder_webhook_deliveries',
         'share_links' => 'form_builder_share_links',
+        'receipts' => 'form_builder_receipts',
     ],
 
     /*
@@ -185,8 +186,8 @@ return [
     | route, with links valid for "link_minutes" (null: no expiry). "max_kb"
     | is the default size limit; "attach_max_kb" caps what the notification
     | email attaches. `form-builder:prune` deletes uploads no submission
-    | holds (a form that doesn't store submissions, a post that failed
-    | validation) once they are "orphan_days" old (0 keeps them).
+    | or receipt holds (a post that failed validation) once they are
+    | "orphan_days" old (0 keeps them).
     |
     */
 

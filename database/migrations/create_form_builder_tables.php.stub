@@ -12,6 +12,7 @@ return new class extends Migration
         $submissions = config('packstub-form-builder.tables.submissions', 'form_builder_submissions');
         $deliveries = config('packstub-form-builder.tables.webhook_deliveries', 'form_builder_webhook_deliveries');
         $links = config('packstub-form-builder.tables.share_links', 'form_builder_share_links');
+        $receipts = config('packstub-form-builder.tables.receipts', 'form_builder_receipts');
 
         Schema::create($forms, function (Blueprint $table): void {
             $table->id();
@@ -93,10 +94,26 @@ return new class extends Migration
             $table->timestamp('next_attempt_at')->nullable()->index();
             $table->timestamps();
         });
+
+        // What a form that doesn't store submissions keeps of each one: enough
+        // for its limits and for the files a sink was handed.
+        Schema::create($receipts, function (Blueprint $table) use ($forms): void {
+            $table->id();
+            $table->foreignId('form_id')->constrained($forms)->cascadeOnDelete();
+            $table->foreignId('share_link_id')->nullable()->index();
+            $table->foreignId('user_id')->nullable();
+            $table->string('fingerprint', 64)->nullable();
+            $table->json('files')->nullable();
+            $table->timestamp('created_at')->nullable();
+
+            $table->index(['form_id', 'fingerprint']);
+            $table->index(['form_id', 'user_id']);
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists(config('packstub-form-builder.tables.receipts', 'form_builder_receipts'));
         Schema::dropIfExists(config('packstub-form-builder.tables.webhook_deliveries', 'form_builder_webhook_deliveries'));
         Schema::dropIfExists(config('packstub-form-builder.tables.submissions', 'form_builder_submissions'));
         Schema::dropIfExists(config('packstub-form-builder.tables.share_links', 'form_builder_share_links'));

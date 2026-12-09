@@ -114,6 +114,23 @@ class Form extends Model
         return $this->hasMany(FormBuilder::webhookDeliveryModel(), 'form_id');
     }
 
+    /**
+     * The receipts of submissions the form accepted without storing them.
+     */
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(SubmissionReceipt::class, 'form_id');
+    }
+
+    /**
+     * Every submission the form accepted: stored ones and, while it
+     * doesn't store them, receipts. What max_submissions counts.
+     */
+    public function acceptedCount(): int
+    {
+        return $this->submissions()->count() + $this->receipts()->count();
+    }
+
     public function shareLinks(): HasMany
     {
         return $this->hasMany(FormBuilder::shareLinkModel(), 'form_id');
@@ -751,7 +768,7 @@ class Form extends Model
             return $this->closedMessage();
         }
 
-        if (($max = $this->maxSubmissions()) !== null && $this->exists && $this->submissions()->count() >= $max) {
+        if (($max = $this->maxSubmissions()) !== null && $this->exists && $this->acceptedCount() >= $max) {
             return (string) $this->setting('full_message', __('packstub-form-builder::form-builder.frontend.full'));
         }
 

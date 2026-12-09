@@ -65,18 +65,21 @@ it('takes a single file posted without brackets', function (): void {
     expect(Uploads::filesOf(FormSubmission::query()->sole(), 'cv'))->toHaveCount(1);
 });
 
-it('prunes uploads no submission holds once they are old enough', function (): void {
+it('prunes uploads no submission or receipt holds once they are old enough', function (): void {
     Storage::fake('local');
     $kept = uploadForm();
-    $discarded = uploadForm('quick');
-    $discarded->update(['store_submissions' => false]);
+    $unstored = uploadForm('quick');
+    $unstored->update(['store_submissions' => false]);
 
     $this->postJson('/forms/apply', ['cv' => [UploadedFile::fake()->create('cv.pdf', 10)]])->assertOk();
     $this->postJson('/forms/quick', ['cv' => [UploadedFile::fake()->create('cv.pdf', 10)]])->assertOk();
     $held = Storage::disk('local')->files(Uploads::directory($kept));
-    $stray = Storage::disk('local')->files(Uploads::directory($discarded));
+    $handed = Storage::disk('local')->files(Uploads::directory($unstored));
+    // A file nothing accepted, as a post that failed validation leaves.
+    $stray = Uploads::directory($unstored).'/0123456789abcdef__stray.pdf';
+    Storage::disk('local')->put($stray, 'x');
 
-    expect($held)->toHaveCount(1)->and($stray)->toHaveCount(1);
+    expect($held)->toHaveCount(1)->and($handed)->toHaveCount(1);
 
     $this->artisan('form-builder:prune')->expectsOutputToContain('deleted 0 unused upload(s)')->assertSuccessful();
 
@@ -85,5 +88,6 @@ it('prunes uploads no submission holds once they are old enough', function (): v
     $this->artisan('form-builder:prune')->assertSuccessful();
 
     Storage::disk('local')->assertExists($held[0]);
-    Storage::disk('local')->assertMissing($stray[0]);
+    Storage::disk('local')->assertExists($handed[0]);
+    Storage::disk('local')->assertMissing($stray);
 });
