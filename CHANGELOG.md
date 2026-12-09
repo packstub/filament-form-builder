@@ -17,6 +17,8 @@ All notable changes to `packstub/filament-form-builder` are documented here.
 - Security: an imported form could give a consent field a `javascript:` link, and a text area's rows could add HTML to the script embed; links must now be web or mail addresses and rows a number
 - Security: a visitor's answer could put HTML in the panel notification and live links or formatting in Discord and Teams messages; both now show it as typed
 - Security: the JSON definition of a password-protected form gave out its fields and a token without the password; it now needs the key from the unlock route (`?_fb_key=`)
+- Security: the import action could read a form definition from any path on the default disk; it now takes only the uploaded file
+- Security: a field label starting with `=` became a formula in the Excel export's header row; it stays text now
 - Fixed: when the mailer failed, a form that doesn't store submissions lost the submission before the sinks got it; sinks now run first, and a failing email, notification, webhook or chat message is reported without stopping the rest
 - Fixed: on a form that doesn't store submissions, maximum submissions, one per person and a share link's maximum were never reached; such a form now keeps a receipt (no answers) of each submission, which the limits count
 - Fixed: `form-builder:prune` deleted the uploads of a form that doesn't store submissions although a sink still pointed at them; files a receipt lists are now kept

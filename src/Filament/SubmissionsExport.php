@@ -130,7 +130,7 @@ class SubmissionsExport
 
         $writer = new Writer;
         $path === null ? $writer->openToFile('php://output') : $writer->openToFile($path);
-        $writer->addRow(Row::fromValues($header));
+        $writer->addRow(new Row(array_map(static::xlsxCell(...), $header)));
 
         foreach ($rows as $row) {
             $writer->addRow(new Row(array_map(static::xlsxCell(...), $row)));
