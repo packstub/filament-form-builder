@@ -30,7 +30,9 @@ The Forms navigation item shows the unread count (`navigationBadge(false)` to hi
 
 ## Files
 
-Uploads live on `uploads.disk` (`local` by default: private) under `uploads.directory/{form id}/`, named `{ulid}__{original-name}.{ext}`. The panel links them through a signed route (`GET /forms/files/{submission}/{field}/{index}`); nothing has a guessable address. Deleting a submission deletes its files. The JSON API takes files as `{ "name": "brief.pdf", "data": "data:application/pdf;base64,…" }` items.
+Uploads live on `uploads.disk` (`local` by default: private) under `uploads.directory/{form id}/`, named `{ulid}__{original-name}.{ext}`. The panel links them through a signed route (`GET /forms/files/{submission}/{field}/{index}`); nothing has a guessable address. Deleting a submission deletes its files, and deleting a form deletes its whole directory; `form-builder:prune` also removes the directories of forms deleted some other way (a query, the database).
+
+With a database per tenant ([Filament Tenancy](https://packstub.dev/docs/filament-tenancy)), form ids repeat from one tenant to the next, so give each tenant its own `uploads.directory` (or disk) where you initialise the tenant, for example `config(['packstub-form-builder.uploads.directory' => 'form-builder/'.$tenant->getKey()])`. Sharing one directory would mix their files. The JSON API takes files as `{ "name": "brief.pdf", "data": "data:application/pdf;base64,…" }` items.
 
 ## Retention
 

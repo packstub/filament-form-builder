@@ -17,6 +17,7 @@ All notable changes to `packstub/filament-form-builder` are documented here.
 - Fixed: on a form that doesn't store submissions, maximum submissions, one per person and a share link's maximum were never reached; such a form now keeps a receipt (no answers) of each submission, which the limits count
 - Fixed: `form-builder:prune` deleted the uploads of a form that doesn't store submissions although a sink still pointed at them; files a receipt lists are now kept
 - Fixed: a consent box or checkbox could start ticked from the page URL (`?terms=1`) or an imported default, which is not valid consent; checkboxes, toggles and consent fields now always start unticked
+- Fixed: deleting a form left its uploaded files on the disk; they now go with the form, and `form-builder:prune` removes the directories of forms deleted some other way
 - Fixed: an extra rule with an invalid pattern gave a server error on the form's page; the editor now refuses it
 - Fixed: on Filament 5.12, creating a new form gave a server error
 

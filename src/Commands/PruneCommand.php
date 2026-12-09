@@ -67,7 +67,7 @@ class PruneCommand extends Command
             $anonymized = $dry ? $query->count() : $query->update(['ip' => null, 'user_agent' => null]);
         }
 
-        $orphans = $this->pruneOrphanUploads($dry);
+        $orphans = $this->pruneOrphanUploads($dry) + $this->pruneDeletedForms($dry);
 
         $keepDeliveries = (int) config('packstub-form-builder.webhooks.keep_days', 30);
 
@@ -131,6 +131,33 @@ class PruneCommand extends Command
                 $dry || $disk->delete($path);
                 $count++;
             }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Delete the uploads directories of forms that no longer exist (deleted
+     * by a query or by the database, without the model event that takes
+     * them along). Returns the number of files deleted.
+     */
+    protected function pruneDeletedForms(bool $dry): int
+    {
+        $disk = Storage::disk(Uploads::disk());
+        $root = trim((string) config('packstub-form-builder.uploads.directory', 'form-builder'), '/');
+        $model = FormBuilder::formModel();
+        $numeric = (new $model)->getKeyType() === 'int';
+        $count = 0;
+
+        foreach ($disk->directories($root) as $directory) {
+            $key = basename($directory);
+
+            if (($numeric && ! ctype_digit($key)) || $model::query()->withoutGlobalScopes()->whereKey($key)->exists()) {
+                continue;
+            }
+
+            $count += count($disk->allFiles($directory));
+            $dry || $disk->deleteDirectory($directory);
         }
 
         return $count;

@@ -10,6 +10,7 @@ use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Packstub\FormBuilder\Commands\PruneCommand;
 use Packstub\FormBuilder\Events\SubmissionReceived;
@@ -31,6 +32,7 @@ use Packstub\FormBuilder\Listeners\SendPanelNotifications;
 use Packstub\FormBuilder\Listeners\SendSubmissionNotifications;
 use Packstub\FormBuilder\Livewire\FormBuilderForm;
 use Packstub\FormBuilder\Livewire\LivewireAssets;
+use Packstub\FormBuilder\Models\Form;
 use Packstub\FormBuilder\Models\FormSubmission;
 use Packstub\FormBuilder\Uploads\Uploads;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
@@ -90,6 +92,9 @@ class FormBuilderServiceProvider extends PackageServiceProvider
         Event::listen(SubmissionReceived::class, SendChannelMessages::class);
 
         FormBuilder::submissionModel()::deleting(fn (FormSubmission $submission) => Uploads::deleteFor($submission));
+        // The database deletes a form's submissions by cascade, without their
+        // events: the form takes its uploads directory with it.
+        FormBuilder::formModel()::deleted(fn (Form $form) => Storage::disk(Uploads::disk())->deleteDirectory(Uploads::directory($form)));
 
         Blade::componentNamespace('Packstub\\FormBuilder\\View\\Components', 'form-builder');
         Livewire::component('form-builder', FormBuilderForm::class);
