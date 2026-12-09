@@ -24,7 +24,7 @@ Open **Forms**, create one, and add fields from the block picker on the **Fields
 | Multi-select | list of choices | Choices |
 | Radio buttons | one choice | Choices, in up to four columns |
 | Toggle buttons | one choice | Choices, shown as a row of buttons |
-| Checkbox | true / false | Required means it must be ticked |
+| Checkbox | true / false | Required means it must be ticked; always starts unticked (no default, no prefill from the URL), as consent must be given by the visitor |
 | Toggle | true / false | A switch; same value as a checkbox |
 | Checkbox list | list of choices | Choices, in up to four columns |
 | Tags | list of strings | Maximum number; comma-separated in the plain renderer |

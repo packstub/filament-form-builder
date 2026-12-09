@@ -77,7 +77,7 @@ final class Field
             placeholder: self::nullableString($data['placeholder'] ?? null),
             hint: self::nullableString($data['hint'] ?? null),
             required: $type->isInput() && (bool) ($data['required'] ?? false),
-            default: $data['default'] ?? null,
+            default: $type->prefillable() ? ($data['default'] ?? null) : null,
             options: array_diff_key($data, array_flip(self::RESERVED)),
             rules: self::normalizeRules($data['rules'] ?? []),
             width: self::normalizeWidth($data['width'] ?? null),

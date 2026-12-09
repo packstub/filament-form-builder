@@ -98,7 +98,7 @@ class FormBuilderForm extends Component implements HasForms
 
         if ($model->prefillsFromQuery()) {
             foreach ($model->inputFields() as $field) {
-                if (! array_key_exists($field->key, $prefill) && request()->query->has($field->key)) {
+                if ($field->type->prefillable() && ! array_key_exists($field->key, $prefill) && request()->query->has($field->key)) {
                     $prefill[$field->key] = request()->query($field->key);
                 }
             }

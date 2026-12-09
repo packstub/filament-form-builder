@@ -37,6 +37,11 @@ class CheckboxField extends FieldType
         return false;
     }
 
+    public function prefillable(): bool
+    {
+        return false;
+    }
+
     public function rules(Field $field): array
     {
         return $field->required ? ['accepted'] : [];
