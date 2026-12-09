@@ -205,6 +205,7 @@ class Form extends Component
             'password_label' => __('packstub-form-builder::form-builder.frontend.password_label'),
             'password_wrong' => __('packstub-form-builder::form-builder.frontend.password_wrong'),
             'unlock' => __('packstub-form-builder::form-builder.frontend.unlock'),
+            'password_required' => __('packstub-form-builder::form-builder.frontend.password_required'),
         ];
     }
 }

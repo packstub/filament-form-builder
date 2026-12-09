@@ -76,6 +76,8 @@
         var fieldset = ['radio', 'toggle_buttons', 'checkboxes', 'rating', 'address'];
         var html = '<div id="' + id + '" class="fb-form' + (def.mode === 'wizard' ? ' fb-form--wizard' : '') + (def.layout === 'horizontal' ? ' fb-form--horizontal' : '') + '" data-fb-form="' + esc(def.slug) + '">';
         if (!def.accepting) { container.innerHTML = html + '<div class="fb-closed" role="status">' + esc(def.closed_reason) + '</div></div>'; return; }
+        // A password-protected form doesn't send its fields; the embed has no password prompt.
+        if (def.protection && def.protection.locked) { container.innerHTML = html + '<div class="fb-closed" role="status">' + esc(config.strings.password_required) + '</div></div>'; return; }
         html += '<form method="post" action="' + esc(def.submit_url) + '" class="fb-form__form" novalidate data-fb-enhance="true" enctype="multipart/form-data" data-fb-message-invalid="' + esc(config.strings.invalid) + '" data-fb-message-failed="' + esc(config.strings.failed) + '" data-fb-step-of="' + esc(config.strings.step_of) + '">';
         html += '<input type="hidden" name="' + esc(def.protection.token_field) + '" value="' + esc(def.protection.token) + '">';
         if (def.protection.honeypot_field) html += '<div class="fb-hp" aria-hidden="true"><label for="' + id + '-hp">' + esc(config.strings.honeypot_label) + '</label><input type="text" id="' + id + '-hp" name="' + esc(def.protection.honeypot_field) + '" tabindex="-1" autocomplete="off" value=""></div>';

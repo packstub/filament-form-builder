@@ -88,7 +88,12 @@ it('describes the protection in the definition', function (): void {
         ->and($json['protection']['captcha'])->toBeNull()
         ->and($json['validate_url'])->toBe(url('/forms/contact/validate'))
         ->and($json['layout'])->toBe('stacked')
-        ->and($json['fields'][0]['section'])->toBe('section_1');
+        ->and($json['protection']['locked'])->toBeTrue()
+        ->and($json['fields'])->toBe([]);
+
+    Form::query()->first()->update(['settings' => []]);
+
+    expect($this->getJson('/forms/contact/definition')->json('fields.0.section'))->toBe('section_1');
 });
 
 it('prints no custom code when the config turns it off', function (string $key, string $kept, string $dropped): void {

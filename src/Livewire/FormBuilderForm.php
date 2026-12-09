@@ -67,6 +67,7 @@ class FormBuilderForm extends Component implements HasForms
 
     public ?string $error = null;
 
+    #[Locked]
     public bool $locked = false;
 
     public ?string $password = null;

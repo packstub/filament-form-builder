@@ -127,7 +127,7 @@ Content-Type: application/json
 { "email": "ada@example.com", "message": "Hi", "_fb_token": "eyJpdiI6…" }
 ```
 
-Success answers `200` with `{ "ok": true, "message": "…", "redirect": null, "id": 12 }`; validation errors answer `422` with `errors` keyed by field; a closed, password-locked or private form answers `403`; the rate limit answers `429`. `POST /forms/{slug}/validate` with `_fb_fields[]` (keys) or `_fb_step` (a section index) checks part of the form and answers `{ "ok": true }` or `422`. A password goes to `POST /forms/{slug}/unlock` as `password`; send the returned `key` as `_fb_key`.
+Success answers `200` with `{ "ok": true, "message": "…", "redirect": null, "id": 12 }`; validation errors answer `422` with `errors` keyed by field; a closed, password-locked or private form answers `403`; the rate limit answers `429`. `POST /forms/{slug}/validate` with `_fb_fields[]` (keys) or `_fb_step` (a section index) checks part of the form and answers `{ "ok": true }` or `422`. A password-protected form's definition comes without its fields and token (`protection.locked` is `true`) until it is unlocked: post the password to `POST /forms/{slug}/unlock` as `password`, then read the definition again with `?_fb_key=` and the returned `key`, and send that key as `_fb_key` with the submission. The script embed shows such a form as needing a password.
 
 ## Iframe and script embeds
 
