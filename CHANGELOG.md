@@ -11,6 +11,7 @@ All notable changes to `packstub/filament-form-builder` are documented here.
 - Security: a form editor could add `exists` or `unique` rules, so a visitor could use a public form to check what any table held, across workspaces; with tenancy, extra rules are now limited to rules on the value itself (`validation.allowed_rules`), affecting every version up to 1.5.0
 - Security: a visitor's Rich text answer could keep an event handler, a `javascript:` link or a style, which ran when staff opened the submission in the panel; answers are now cleaned by an HTML sanitizer when stored and again when shown, so answers stored earlier are safe too
 - Security: the confirmation to the visitor could be used to send spam or phishing from your mailer to any address; it is now limited per address and per form, keeps links out of the subject, and is off with tenancy
+- Fixed: when the mailer failed, a form that doesn't store submissions lost the submission before the sinks got it; sinks now run first, and a failing email, notification, webhook or chat message is reported without stopping the rest
 - Fixed: an extra rule with an invalid pattern gave a server error on the form's page; the editor now refuses it
 - Fixed: on Filament 5.12, creating a new form gave a server error
 

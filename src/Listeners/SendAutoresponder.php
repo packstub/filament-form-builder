@@ -6,11 +6,14 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Packstub\FormBuilder\Events\SubmissionReceived;
 use Packstub\FormBuilder\FormBuilder;
+use Packstub\FormBuilder\Listeners\Concerns\ReportsFailures;
 use Packstub\FormBuilder\Mail\Autoresponder;
 
 class SendAutoresponder
 {
-    public function handle(SubmissionReceived $event): void
+    use ReportsFailures;
+
+    protected function process(SubmissionReceived $event): void
     {
         if (FormBuilder::faking()) {
             return;

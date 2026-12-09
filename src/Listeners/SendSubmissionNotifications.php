@@ -5,11 +5,14 @@ namespace Packstub\FormBuilder\Listeners;
 use Illuminate\Support\Facades\Mail;
 use Packstub\FormBuilder\Events\SubmissionReceived;
 use Packstub\FormBuilder\FormBuilder;
+use Packstub\FormBuilder\Listeners\Concerns\ReportsFailures;
 use Packstub\FormBuilder\Mail\SubmissionNotification;
 
 class SendSubmissionNotifications
 {
-    public function handle(SubmissionReceived $event): void
+    use ReportsFailures;
+
+    protected function process(SubmissionReceived $event): void
     {
         if (FormBuilder::faking()) {
             return;

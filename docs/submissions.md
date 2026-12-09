@@ -67,6 +67,8 @@ class PushToCrm implements SubmissionSink
 
 Register sinks in the config (`sinks`) or at runtime (`FormBuilder::sink(PushToCrm::class)`). When the form does not store submissions, the sink receives an unsaved model with the form relation loaded. `$submission->toPayload()` gives the same array the webhook posts.
 
+Sinks run first, before the emails, panel notifications, webhook and chat messages. A failure in one of those is reported to your exception handler and doesn't stop the others or the visitor's success page; a failing sink still fails the submission, since it may hold the only copy.
+
 ## From code
 
 ```php

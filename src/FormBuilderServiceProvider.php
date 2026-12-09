@@ -80,12 +80,14 @@ class FormBuilderServiceProvider extends PackageServiceProvider
                 $this->app->make(ChoiceSources::class)->flush();
             }
         });
+        // The sinks first: for a form that doesn't store submissions they
+        // hold the only copy. The others report a failure and go on.
+        Event::listen(SubmissionReceived::class, DispatchToSinks::class);
         Event::listen(SubmissionReceived::class, SendSubmissionNotifications::class);
         Event::listen(SubmissionReceived::class, SendAutoresponder::class);
         Event::listen(SubmissionReceived::class, SendPanelNotifications::class);
         Event::listen(SubmissionReceived::class, DispatchWebhook::class);
         Event::listen(SubmissionReceived::class, SendChannelMessages::class);
-        Event::listen(SubmissionReceived::class, DispatchToSinks::class);
 
         FormBuilder::submissionModel()::deleting(fn (FormSubmission $submission) => Uploads::deleteFor($submission));
 
